@@ -16,7 +16,7 @@ import java.io.Serializable;
  * minuscole (ED1.1). L'ordine naturale è per cognome, poi per nome, poi
  * per email (maiuscole/minuscole ignorate), così da essere coerente con equals.
  *
- * @invariant l'email ha il formato nome@dominio
+ * @invariant l'email ha il formato nome\@dominio
  * @invariant nome e cognome non sono vuoti
  * @invariant l'email non cambia dopo la creazione
  */
@@ -30,7 +30,7 @@ public class Docente implements Serializable, Comparable<Docente> {
 
     /**
      * @brief Crea un docente.
-     * @param[in] email   email istituzionale, nel formato nome@dominio
+     * @param[in] email   email istituzionale, nel formato nome\@dominio
      * @param[in] nome    nome, non vuoto
      * @param[in] cognome cognome, non vuoto
      * @throws DatiNonValidiException se l'email non è valida o nome/cognome sono vuoti
