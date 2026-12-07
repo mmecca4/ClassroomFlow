@@ -16,6 +16,11 @@
             <artifactId>javafx-controls</artifactId>
             <version>17.0.21</version>
         </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <version>17.0.21</version>
+        </dependency>
         <!-- JUnit 5 -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -44,7 +49,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>com.mycompany.classroomflow.App</mainClass>
+                    <mainClass>com.mycompany.classroomflow.ui.App</mainClass>
                 </configuration>
                 <executions>
                     <execution>
