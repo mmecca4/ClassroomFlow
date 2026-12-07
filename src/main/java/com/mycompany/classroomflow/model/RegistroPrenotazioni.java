@@ -1,0 +1,178 @@
+/*
+ * To change this license header, choose License Headers in Project Properties.
+ * To change this template file, choose Tools | Templates
+ * and open the template in the editor.
+ */
+package com.mycompany.classroomflow.model;
+
+import com.mycompany.classroomflow.model.eccezioni.SovrapposizioneException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+
+/**
+ * @brief Elenco delle prenotazioni del dipartimento.
+ *
+ * Gestisce inserimento singolo e di una serie, cancellazione di
+ * un'occorrenza o di un'occorrenza con tutte le successive della stessa
+ * serie, elenco ordinato, filtro per aula e docente, disponibilità di
+ * un'aula e conteggio delle prenotazioni future (FI3.1–FI3.17). Il
+ * controllo dei conflitti è delegato a VerificaSovrapposizioni.
+ *
+ * @invariant Non esistono due prenotazioni della stessa aula, o dello
+ *            stesso docente, con intervalli sovrapposti.
+ */
+public class RegistroPrenotazioni {
+
+    private List<Prenotazione> prenotazioni;
+    private int prossimoIdSerie;
+
+    /**
+     * @brief Inserisce una prenotazione singola.
+     * @param[in] p la prenotazione da inserire
+     * @pre p != null
+     * @post Se p non e' in conflitto, fa parte del registro.
+     * @post Se p e' in conflitto, il registro non e' modificato.
+     * @throws SovrapposizioneException con le prenotazioni in conflitto
+     *         per aula o per docente (FI3.7, FI3.8)
+     */
+    public void inserisci(Prenotazione p) throws SovrapposizioneException {
+        throw new UnsupportedOperationException("Non ancora implementato");
+    }
+
+    /**
+     * @brief Inserisce tutte le occorrenze di una prenotazione ricorrente.
+     * @param[in] occorrenze le occorrenze da inserire, tutte della stessa serie
+     * @pre occorrenze != null && !occorrenze.isEmpty()
+     * @post Se nessuna occorrenza e' in conflitto, tutte fanno parte del registro.
+     * @post Se almeno un'occorrenza e' in conflitto, il registro non e' modificato.
+     * @throws SovrapposizioneException con le date delle occorrenze in conflitto,
+     *         in ordine cronologico
+     */
+    public void inserisciSerie(List<Prenotazione> occorrenze)
+            throws SovrapposizioneException {
+        throw new UnsupportedOperationException("Non ancora implementato");
+    }
+
+    /**
+     * @brief Restituisce un nuovo identificativo per una serie.
+     * @return un identificativo mai restituito prima
+     * @post prossimoIdSerie è incrementato di 1
+     */
+    public int nuovoIdSerie() {
+        throw new UnsupportedOperationException("Non ancora implementato");
+    }
+
+    /**
+     * @brief Rimuove una prenotazione (singola o una sola occorrenza di una serie).
+     * @param[in] p la prenotazione da rimuovere
+     * @pre p != null
+     * @post p non fa parte del registro
+     * @post le altre occorrenze della stessa serie restano invariate (FI3.15)
+     */
+    public void rimuovi(Prenotazione p) {
+        throw new UnsupportedOperationException("Non ancora implementato");
+    }
+
+    /**
+     * @brief Conta le occorrenze che verrebbero cancellate da rimuoviOccorrenzeDa(p).
+     * @param[in] p occorrenza da cui partire
+     * @return il numero di occorrenze della serie di p con inizio non
+     *         precedente a quello di p, p compresa; 1 se p è singola
+     * @pre p != null
+     * @post il registro non è modificato
+     */
+    public int contaOccorrenzeDa(Prenotazione p) {
+        throw new UnsupportedOperationException("Non ancora implementato");
+    }
+
+    /**
+     * @brief Rimuove un'occorrenza e tutte le successive della stessa serie.
+     * @param[in] p occorrenza da cui partire
+     * @return le occorrenze rimosse, in ordine cronologico
+     * @pre p != null
+     * @post p e le occorrenze successive della sua serie non fanno parte del registro
+     * @post le occorrenze precedenti a p restano nel registro (FI3.16, FI3.17)
+     */
+    public List<Prenotazione> rimuoviOccorrenzeDa(Prenotazione p) {
+        throw new UnsupportedOperationException("Non ancora implementato");
+    }
+
+    /**
+     * @brief Reinserisce prenotazioni rimosse in precedenza.
+     *
+     * Usato da Dipartimento per annullare una cancellazione se il
+     * salvataggio fallisce (NF4.2).
+     *
+     * @param[in] rimosse le prenotazioni restituite da rimuoviOccorrenzeDa
+     * @pre rimosse != null
+     * @pre le prenotazioni di rimosse non sono in conflitto con quelle del registro
+     * @post tutte le prenotazioni di rimosse fanno parte del registro
+     */
+    public void ripristina(List<Prenotazione> rimosse) {
+        throw new UnsupportedOperationException("Non ancora implementato");
+    }
+
+    /**
+     * @brief Restituisce tutte le prenotazioni in ordine (FI3.11).
+     * @return copia non modificabile delle prenotazioni, ordinate per data,
+     *         ora di inizio e codice dell'aula
+     */
+    public List<Prenotazione> tutteOrdinate() {
+        throw new UnsupportedOperationException("Non ancora implementato");
+    }
+
+    /**
+     * @brief Filtra le prenotazioni per aula e/o docente (FI3.12–FI3.14).
+     *
+     * Applica solo i filtri non nulli: con entrambi i parametri nulli
+     * restituisce tutte le prenotazioni.
+     *
+     * @param[in] codiceAula   codice dell'aula, oppure null per non filtrare per aula
+     * @param[in] emailDocente email del docente, oppure null per non filtrare per docente
+     * @return copia non modificabile delle prenotazioni che soddisfano i
+     *         filtri, nello stesso ordine di tutteOrdinate()
+     * @post il registro non è modificato
+     */
+    public List<Prenotazione> filtra(String codiceAula, String emailDocente) {
+        throw new UnsupportedOperationException("Non ancora implementato");
+    }
+
+    /**
+     * @brief Verifica se un'aula è libera in un intervallo di tempo.
+     * @param[in] aula   aula da verificare
+     * @param[in] data   data dell'intervallo
+     * @param[in] inizio ora di inizio
+     * @param[in] fine   ora di fine
+     * @return true se nessuna prenotazione dell'aula si sovrappone all'intervallo
+     * @pre aula, data, inizio e fine non sono null
+     * @pre fine è successiva a inizio
+     * @post il registro non è modificato
+     */
+    public boolean aulaLibera(Aula aula, LocalDate data, LocalTime inizio, LocalTime fine) {
+        throw new UnsupportedOperationException("Non ancora implementato");
+    }
+
+    /**
+     * @brief Conta le prenotazioni future di un'aula (FI1.6).
+     * @param[in] codice codice dell'aula
+     * @param[in] adesso momento attuale
+     * @return il numero di prenotazioni dell'aula con inizio successivo ad adesso
+     * @pre codice != null && adesso != null
+     */
+    public int contaFuturePerAula(String codice, LocalDateTime adesso) {
+        throw new UnsupportedOperationException("Non ancora implementato");
+    }
+
+    /**
+     * @brief Conta le prenotazioni future di un docente (FI2.6).
+     * @param[in] email  email del docente
+     * @param[in] adesso momento attuale
+     * @return il numero di prenotazioni del docente con inizio successivo ad adesso
+     * @pre email != null && adesso != null
+     */
+    public int contaFuturePerDocente(String email, LocalDateTime adesso) {
+        throw new UnsupportedOperationException("Non ancora implementato");
+    }
+}
