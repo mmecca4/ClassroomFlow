@@ -14,8 +14,9 @@ import java.io.Serializable;
  * Contiene i dati richiesti da ED1. L'email è l'identificativo: non è
  * modificabile (FI2.4) ed è confrontata senza distinguere maiuscole e
  * minuscole (ED1.1). L'ordine naturale è per cognome, poi per nome, poi
- * per email (maiuscole/minuscole ignorate), così da essere coerente con equals.
- *
+ * per email (maiuscole/minuscole ignorate), per garantire un ordinamento
+ * deterministico anche quando cognome e nome coincidono.
+ * 
  * @invariant l'email ha il formato nome\@dominio
  * @invariant nome e cognome non sono vuoti
  * @invariant l'email non cambia dopo la creazione
@@ -84,7 +85,6 @@ public class Docente implements Serializable, Comparable<Docente> {
      * @return negativo, zero o positivo secondo l'ordine per cognome, poi nome,
      *         poi email, ignorando maiuscole e minuscole
      * @pre  altro != null
-     * @post il risultato è 0 se e solo se equals(altro) è true
      */
     @Override
     public int compareTo(Docente altro) {
