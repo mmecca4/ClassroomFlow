@@ -24,8 +24,9 @@ public class Serie implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    private int id;
-    private LocalDate dataTermine;
+    // I campi sono final: una serie non cambia dopo la creazione.
+    private final int id;
+    private final LocalDate dataTermine;
 
     /**
      * @brief Crea una serie.
@@ -35,7 +36,8 @@ public class Serie implements Serializable {
      * @post getId() restituisce id e getDataTermine() restituisce dataTermine
      */
     public Serie(int id, LocalDate dataTermine) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        this.id = id;
+        this.dataTermine = dataTermine;
     }
 
     /**
@@ -43,7 +45,7 @@ public class Serie implements Serializable {
      * @return l'identificativo indicato alla creazione
      */
     public int getId() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return id;
     }
 
     /**
@@ -51,6 +53,6 @@ public class Serie implements Serializable {
      * @return la data di termine, non null
      */
     public LocalDate getDataTermine() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return dataTermine;
     }
 }
