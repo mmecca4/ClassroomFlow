@@ -7,6 +7,7 @@ package com.mycompany.classroomflow.model;
 
 import com.mycompany.classroomflow.model.eccezioni.DatiNonValidiException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -34,6 +35,20 @@ public class Ricorrenza {
      */
     public static List<LocalDate> dateSettimanali(LocalDate inizio, LocalDate termine)
             throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert inizio != null && termine != null : "precondizione violata";
+
+        if (termine.isBefore(inizio)) {
+            throw new DatiNonValidiException("Data di termine: non può essere "
+                    + "precedente alla data della prima occorrenza (" + inizio + ").");
+        }
+
+        List<LocalDate> date = new ArrayList<>();
+        for (LocalDate d = inizio; !d.isAfter(termine); d = d.plusWeeks(1)) {
+            date.add(d);
+        }
+
+        assert date.get(0).equals(inizio) : "postcondizione violata";
+        assert !date.get(date.size() - 1).isAfter(termine) : "postcondizione violata";
+        return date;
     }
 }
