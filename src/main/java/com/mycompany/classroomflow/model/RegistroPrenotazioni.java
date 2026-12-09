@@ -65,6 +65,31 @@ public class RegistroPrenotazioni {
     }
 
     /**
+     * @brief Restituisce l'identificativo che verra' assegnato alla prossima serie.
+     *
+     * Usato da Dipartimento per salvare il contatore nell'archivio (ED4).
+     *
+     * @return il valore che nuovoIdSerie() restituira' alla prossima chiamata
+     * @post il registro non e' modificato
+     */
+    public int getProssimoIdSerie() {
+        return prossimoIdSerie;
+    }
+
+    /**
+     * @brief Reimposta il contatore delle serie.
+     *
+     * Usato da Dipartimento.carica per ripristinare il contatore letto
+     * dall'archivio, cosi' le nuove serie non riusano identificativi esistenti.
+     *
+     * @param[in] valore il prossimo identificativo da assegnare
+     * @post getProssimoIdSerie() == valore
+     */
+    public void setProssimoIdSerie(int valore) {
+        this.prossimoIdSerie = valore;
+    }
+
+    /**
      * @brief Rimuove una prenotazione (singola o una sola occorrenza di una serie).
      * @param[in] p la prenotazione da rimuovere
      * @pre p != null
