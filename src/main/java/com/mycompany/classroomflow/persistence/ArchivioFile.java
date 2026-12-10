@@ -3,7 +3,14 @@ package com.mycompany.classroomflow.persistence;
 import com.mycompany.classroomflow.model.Archivio;
 import com.mycompany.classroomflow.model.DatiArchivio;
 import com.mycompany.classroomflow.model.eccezioni.ArchivioException;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 /**
  * @brief Archivio salvato in un unico file sul disco locale (ED4.1, IS2).
@@ -43,7 +50,27 @@ public class ArchivioFile implements Archivio {
      */
     @Override
     public void salva(DatiArchivio dati) throws ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        Path temporaneo = percorso.resolveSibling(percorso.getFileName() + ".tmp");
+
+        // 1. Scrittura completa sul file temporaneo.
+        try (ObjectOutputStream out = new ObjectOutputStream(
+                new FileOutputStream(temporaneo.toFile()))) {
+            out.writeObject(dati);
+        } catch (IOException e) {
+            eliminaSeEsiste(temporaneo);
+            throw new ArchivioException("Impossibile salvare l'archivio in "
+                    + percorso + ": " + e.getMessage());
+        }
+
+        // 2. Solo ora il file temporaneo prende il posto di quello definitivo.
+        try {
+            Files.move(temporaneo, percorso, StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) {
+            eliminaSeEsiste(temporaneo);
+            throw new ArchivioException("Impossibile salvare l'archivio in "
+                    + percorso + ": " + e.getMessage());
+        }
     }
 
     /**
@@ -57,6 +84,36 @@ public class ArchivioFile implements Archivio {
      */
     @Override
     public DatiArchivio carica() throws ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        if (!Files.exists(percorso)) {
+            return new DatiArchivio();
+        }
+        try (ObjectInputStream in = new ObjectInputStream(
+                new FileInputStream(percorso.toFile()))) {
+            Object letto = in.readObject();
+            if (!(letto instanceof DatiArchivio)) {
+                throw new ArchivioException("Il file " + percorso
+                        + " non contiene un archivio di Classroom Flow.");
+            }
+            return (DatiArchivio) letto;
+        } catch (IOException | ClassNotFoundException e) {
+            throw new ArchivioException("Impossibile leggere l'archivio "
+                    + percorso + ": il file e' danneggiato o illeggibile.");
+        }
+    }
+
+    /**
+     * @brief Elimina un file se esiste, ignorando gli errori.
+     *
+     * Usato per non lasciare sul disco un file temporaneo incompleto.
+     *
+     * @param[in] file il file da eliminare
+     */
+    private static void eliminaSeEsiste(Path file) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException e) {
+            // Il file temporaneo rimasto non danneggia l'archivio: verra'
+            // sovrascritto al prossimo salvataggio.
+        }
     }
 }
