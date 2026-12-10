@@ -5,6 +5,7 @@
  */
 package com.mycompany.classroomflow.model;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -31,6 +32,14 @@ public class VerificaSovrapposizioni {
      *       p.siSovrapponeTemporalmente(candidata) && p.usaStesseRisorse(candidata)
      */
     public List<Prenotazione> trovaConflitti(Prenotazione candidata, List<Prenotazione> esistenti) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert candidata != null && esistenti != null : "precondizione violata";
+
+        List<Prenotazione> conflitti = new ArrayList<>();
+        for (Prenotazione p : esistenti) {
+            if (p.siSovrapponeTemporalmente(candidata) && p.usaStesseRisorse(candidata)) {
+                conflitti.add(p);
+            }
+        }
+        return conflitti;
     }
 }
