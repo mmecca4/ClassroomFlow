@@ -1,6 +1,13 @@
 package com.mycompany.classroomflow.ui;
 
 import com.mycompany.classroomflow.model.Prenotazione;
+import java.time.format.DateTimeFormatter;
+import java.util.Optional;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.ButtonBar.ButtonData;
+import javafx.scene.control.ButtonType;
+import javafx.scene.layout.Region;
 
 /**
  * @brief Finestre di dialogo usate da tutti i controller.
@@ -12,6 +19,10 @@ import com.mycompany.classroomflow.model.Prenotazione;
  * metodi sono statici.
  */
 public final class Messaggi {
+
+    /** Formato delle date mostrate all'Operatore (es. 15/01/2026). */
+    private static final DateTimeFormatter FORMATO_DATA =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /**
      * @brief Costruttore privato: la classe contiene solo metodi statici e
@@ -33,7 +44,11 @@ public final class Messaggi {
      *       sono modificati.
      */
     public static void errore(String testo) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert testo != null : "precondizione violata";
+
+        Alert alert = creaFinestra(AlertType.ERROR, "Errore",
+                "L'operazione non è stata eseguita", testo);
+        alert.showAndWait();
     }
 
     /**
@@ -46,7 +61,17 @@ public final class Messaggi {
      *         finestra
      */
     public static boolean conferma(String elemento) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert elemento != null : "precondizione violata";
+
+        ButtonType elimina = new ButtonType("Elimina", ButtonData.OK_DONE);
+        ButtonType annulla = new ButtonType("Annulla", ButtonData.CANCEL_CLOSE);
+
+        Alert alert = creaFinestra(AlertType.CONFIRMATION, "Conferma cancellazione",
+                "Vuoi davvero cancellare questo elemento?", elemento);
+        alert.getButtonTypes().setAll(elimina, annulla);
+
+        Optional<ButtonType> scelta = alert.showAndWait();
+        return scelta.isPresent() && scelta.get() == elimina;
     }
 
     /**
@@ -65,6 +90,62 @@ public final class Messaggi {
      * @return la scelta dell'Operatore; ANNULLA se chiude la finestra
      */
     public static Scelta sceltaCancellazione(Prenotazione p, int n) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert p != null && n >= 1 : "precondizione violata";
+
+        ButtonType soloQuesta = new ButtonType("Solo questa occorrenza", ButtonData.OTHER);
+        ButtonType successive = new ButtonType(
+                "Questa e le successive (" + n + ")", ButtonData.OTHER);
+        ButtonType annulla = new ButtonType("Annulla", ButtonData.CANCEL_CLOSE);
+
+        String testo = descrivi(p) + "\n\n\"Questa e le successive\" cancella "
+                + n + (n == 1 ? " occorrenza." : " occorrenze.");
+        Alert alert = creaFinestra(AlertType.CONFIRMATION, "Cancellazione di un'occorrenza",
+                "La prenotazione fa parte di una serie. Cosa vuoi cancellare?", testo);
+        alert.getButtonTypes().setAll(soloQuesta, successive, annulla);
+
+        Optional<ButtonType> scelta = alert.showAndWait();
+        if (scelta.isPresent() && scelta.get() == soloQuesta) {
+            return Scelta.SOLO_QUESTA;
+        }
+        if (scelta.isPresent() && scelta.get() == successive) {
+            return Scelta.QUESTA_E_SUCCESSIVE;
+        }
+        return Scelta.ANNULLA;
+    }
+
+    /**
+     * @brief Crea una finestra di dialogo con titolo, intestazione e testo.
+     *
+     * Metodo di supporto usato dai tre metodi pubblici, così le
+     * impostazioni comuni sono scritte una sola volta.
+     *
+     * @param[in] tipo         tipo di finestra (errore o conferma)
+     * @param[in] titolo       titolo della finestra
+     * @param[in] intestazione frase in evidenza sopra il testo
+     * @param[in] testo        testo principale
+     * @return la finestra pronta da mostrare
+     */
+    private static Alert creaFinestra(AlertType tipo, String titolo,
+                                      String intestazione, String testo) {
+        Alert alert = new Alert(tipo);
+        alert.setTitle(titolo);
+        alert.setHeaderText(intestazione);
+        alert.setContentText(testo);
+        // Senza questa riga i testi lunghi verrebbero tagliati con "...".
+        alert.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
+        return alert;
+    }
+
+    /**
+     * @brief Descrive una prenotazione in poche righe leggibili.
+     * @param[in] p prenotazione da descrivere
+     * @return denominazione, data, orario, aula e docente della prenotazione
+     */
+    private static String descrivi(Prenotazione p) {
+        return p.getDenominazione() + "\n"
+                + p.getData().format(FORMATO_DATA) + ", "
+                + p.getOraInizio() + " - " + p.getOraFine() + "\n"
+                + "Aula " + p.getAula().getCodice() + " - "
+                + p.getDocente().getNome() + " " + p.getDocente().getCognome();
     }
 }
