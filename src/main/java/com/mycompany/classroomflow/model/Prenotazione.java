@@ -29,14 +29,15 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    private Aula aula;
-    private Docente docente;
-    private TipoAttivita tipo;
-    private String denominazione;
-    private LocalDate data;
-    private LocalTime oraInizio;
-    private LocalTime oraFine;
-    private Serie serie;
+    // I campi sono final: una prenotazione non si modifica, si cancella e se ne crea un'altra.
+    private final Aula aula;
+    private final Docente docente;
+    private final TipoAttivita tipo;
+    private final String denominazione;
+    private final LocalDate data;
+    private final LocalTime oraInizio;
+    private final LocalTime oraFine;
+    private final Serie serie;
 
     /**
      * @brief Crea una prenotazione.
@@ -56,7 +57,26 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
     public Prenotazione(Aula aula, Docente docente, TipoAttivita tipo, String denominazione,
             LocalDate data, LocalTime oraInizio, LocalTime oraFine, Serie serie)
             throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert aula != null && docente != null && tipo != null && denominazione != null
+                && data != null && oraInizio != null && oraFine != null : "precondizione violata";
+
+        // trim() fa considerare vuota anche una denominazione fatta solo di spazi.
+        if (denominazione.trim().isEmpty()) {
+            throw new DatiNonValidiException("La denominazione dell'attività non può essere vuota");
+        }
+        // Un intervallo di durata nulla (fine uguale all'inizio) non è ammesso.
+        if (!oraFine.isAfter(oraInizio)) {
+            throw new DatiNonValidiException("L'ora di fine deve essere successiva all'ora di inizio");
+        }
+
+        this.aula = aula;
+        this.docente = docente;
+        this.tipo = tipo;
+        this.denominazione = denominazione;
+        this.data = data;
+        this.oraInizio = oraInizio;
+        this.oraFine = oraFine;
+        this.serie = serie;
     }
 
     /**
@@ -72,7 +92,12 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @post il risultato è simmetrico: a.siSovrapponeTemporalmente(b) == b.siSovrapponeTemporalmente(a)
      */
     public boolean siSovrapponeTemporalmente(Prenotazione altra) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert altra != null : "precondizione violata";
+
+        // isBefore è un confronto stretto: per questo le prenotazioni consecutive non si sovrappongono.
+        return data.equals(altra.data)
+                && oraInizio.isBefore(altra.oraFine)
+                && altra.oraInizio.isBefore(oraFine);
     }
 
     /**
@@ -86,7 +111,11 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @pre  altra != null
      */
     public boolean usaStesseRisorse(Prenotazione altra) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert altra != null : "precondizione violata";
+
+        // equals di Aula e Docente confronta già codice ed email (senza distinguere
+        // maiuscole e minuscole): si riusa invece di ripetere il confronto qui.
+        return aula.equals(altra.aula) || docente.equals(altra.docente);
     }
 
     /**
@@ -96,7 +125,9 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @pre  adesso != null
      */
     public boolean isFutura(LocalDateTime adesso) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert adesso != null : "precondizione violata";
+
+        return getInizio().isAfter(adesso);
     }
 
     /**
@@ -104,7 +135,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return true se la prenotazione appartiene a una serie (getSerie() != null)
      */
     public boolean faParteDiSerie() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return serie != null;
     }
 
     /**
@@ -112,7 +143,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return il momento di inizio, ottenuto da data e oraInizio
      */
     public LocalDateTime getInizio() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return LocalDateTime.of(data, oraInizio);
     }
 
     /**
@@ -127,7 +158,15 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      */
     @Override
     public int compareTo(Prenotazione altra) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert altra != null : "precondizione violata";
+
+        // getInizio() unisce data e ora di inizio: un solo confronto per i primi due criteri.
+        int risultato = getInizio().compareTo(altra.getInizio());
+        if (risultato == 0) {
+            // Il codice è confrontato senza distinguere maiuscole e minuscole, come in Aula (ED2.1).
+            risultato = aula.getCodice().compareToIgnoreCase(altra.aula.getCodice());
+        }
+        return risultato;
     }
 
     /**
@@ -135,7 +174,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return l'aula, non null
      */
     public Aula getAula() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return aula;
     }
 
     /**
@@ -143,7 +182,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return il docente, non null
      */
     public Docente getDocente() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return docente;
     }
 
     /**
@@ -151,7 +190,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return il tipo di attività, non null
      */
     public TipoAttivita getTipo() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return tipo;
     }
 
     /**
@@ -159,7 +198,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return la denominazione, non vuota
      */
     public String getDenominazione() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return denominazione;
     }
 
     /**
@@ -167,7 +206,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return la data, non null
      */
     public LocalDate getData() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return data;
     }
 
     /**
@@ -175,7 +214,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return l'ora di inizio, non null
      */
     public LocalTime getOraInizio() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return oraInizio;
     }
 
     /**
@@ -183,7 +222,7 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return l'ora di fine, successiva all'ora di inizio
      */
     public LocalTime getOraFine() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return oraFine;
     }
 
     /**
@@ -191,6 +230,6 @@ public class Prenotazione implements Comparable<Prenotazione>, Serializable {
      * @return la serie, oppure null per una prenotazione singola
      */
     public Serie getSerie() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return serie;
     }
 }
