@@ -7,6 +7,8 @@ package com.mycompany.classroomflow.model;
 
 import com.mycompany.classroomflow.model.eccezioni.DatiNonValidiException;
 import java.io.Serializable;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * @brief Un docente, identificato dall'email istituzionale.
@@ -36,10 +38,16 @@ public class Docente implements Serializable, Comparable<Docente> {
      * @param[in] cognome cognome, non vuoto
      * @throws DatiNonValidiException se l'email non è valida o nome/cognome sono vuoti
      * @pre  email, nome e cognome non sono null
-     * @post gli attributi hanno i valori indicati
+     * @post gli attributi testuali contengono i valori senza spazi iniziali e finali
+     * @post l'email rispetta il formato nome@dominio
      */
     public Docente(String email, String nome, String cognome) throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        verificaEmail(email);
+        verificaNomi(nome, cognome);
+        
+        this.email = email.trim();
+        this.nome = nome.trim();
+        this.cognome = cognome.trim();
     }
 
     /**
@@ -48,11 +56,15 @@ public class Docente implements Serializable, Comparable<Docente> {
      * @param[in] cognome nuovo cognome, non vuoto
      * @throws DatiNonValidiException se nome o cognome sono vuoti
      * @pre  nome e cognome non sono null
-     * @post getNome() e getCognome() restituiscono i valori indicati
+     * @post getNome() e getCognome() restituiscono i valori senza spazi iniziali e finali
      * @post getEmail() restituisce lo stesso valore di prima
      */
     public void modifica(String nome, String cognome) throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        // valida prima di assegnare
+        verificaNomi(nome, cognome);
+        
+        this.nome = nome.trim();
+        this.cognome = cognome.trim();
     }
 
     /**
@@ -60,7 +72,7 @@ public class Docente implements Serializable, Comparable<Docente> {
      * @return l'email, come inserita alla creazione
      */
     public String getEmail() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return email;
     }
 
     /**
@@ -68,7 +80,7 @@ public class Docente implements Serializable, Comparable<Docente> {
      * @return il nome, non vuoto
      */
     public String getNome() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return nome;
     }
 
     /**
@@ -76,7 +88,7 @@ public class Docente implements Serializable, Comparable<Docente> {
      * @return il cognome, non vuoto
      */
     public String getCognome() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return cognome;
     }
 
     /**
@@ -85,10 +97,21 @@ public class Docente implements Serializable, Comparable<Docente> {
      * @return negativo, zero o positivo secondo l'ordine per cognome, poi nome,
      *         poi email, ignorando maiuscole e minuscole
      * @pre  altro != null
+     * @post il risultato è 0 solo se i due docenti hanno cognome, nome ed email
+     *       uguali (maiuscole e minuscole ignorate)
      */
     @Override
     public int compareTo(Docente altro) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        // cognome, poi nome, poi email, ignorando maiuscole/minuscole
+        int risultato = cognome.compareToIgnoreCase(altro.cognome);
+        if (risultato != 0) {
+            return risultato;
+        }
+        risultato = nome.compareToIgnoreCase(altro.nome);
+        if (risultato != 0) {
+            return risultato;
+        }
+        return email.compareToIgnoreCase(altro.email);
     }
 
     /**
@@ -98,7 +121,14 @@ public class Docente implements Serializable, Comparable<Docente> {
      */
     @Override
     public boolean equals(Object o) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Docente)) {
+            return false;
+        }
+        Docente altro = (Docente) o;
+        return chiave().equals(altro.chiave());
     }
 
     /**
@@ -108,7 +138,7 @@ public class Docente implements Serializable, Comparable<Docente> {
      */
     @Override
     public int hashCode() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return chiave().hashCode();
     }
 
     /**
@@ -117,6 +147,37 @@ public class Docente implements Serializable, Comparable<Docente> {
      */
     @Override
     public String toString() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return cognome + " " + nome + " (" + email + ")";
+    }
+    
+    // helper privati
+    private static final Pattern FORMATO_EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+");
+
+    /** Chiave di confronto: email in minuscolo, indipendente dalla lingua (ED1.1). */  
+    private String chiave() {
+        return email.toLowerCase(Locale.ROOT);
+    }
+
+    /** Rifiuta valori null o vuoti (solo spazi inclusi). */    
+    private static void verificaTesto(String valore, String campo)
+            throws DatiNonValidiException {
+        if (valore == null || valore.isBlank()) {
+            throw new DatiNonValidiException("Il campo " + campo + " non può essere vuoto");
+        }
+    }
+
+    /** L'email deve avere il formato nome@dominio (ED1.1). */
+    private static void verificaEmail(String email) throws DatiNonValidiException {
+        verificaTesto(email, "email");
+        if (!FORMATO_EMAIL.matcher(email.trim()).matches()) {
+            throw new DatiNonValidiException("L'email deve avere il formato nome@dominio");
+        }
+    }
+
+    /** Controlli comuni a costruttore e modifica (ED1.2, ED1.3). */
+    private static void verificaNomi(String nome, String cognome)
+            throws DatiNonValidiException {
+        verificaTesto(nome, "nome");
+        verificaTesto(cognome, "cognome");
     }
 }

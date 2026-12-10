@@ -7,6 +7,7 @@ package com.mycompany.classroomflow.model;
 
 import com.mycompany.classroomflow.model.eccezioni.DatiNonValidiException;
 import java.io.Serializable;
+import java.util.Locale;
 
 /**
  * @brief Un'aula del dipartimento, identificata dal codice.
@@ -18,7 +19,13 @@ import java.io.Serializable;
  * @invariant codice, nome ed edificio non sono vuoti
  * @invariant capienza > 0
  * @invariant il codice non cambia dopo la creazione
+ * 
+ * Scelte progettuali:
+ * - I valori testuali vengono salvati senza spazi iniziali e finali.
+ * - I valori null o vuoti generano DatiNonValidiException.
+ * - Il piano accetta qualsiasi valore intero, come previsto da ED2.4.
  */
+
 public class Aula implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -38,11 +45,19 @@ public class Aula implements Serializable {
      * @param[in] capienza numero di posti, maggiore di 0
      * @throws DatiNonValidiException se un campo testuale è vuoto o capienza <= 0
      * @pre  codice, nome ed edificio non sono null
-     * @post gli attributi hanno i valori indicati
+     * @post gli attributi testuali contengono i valori senza spazi iniziali e finali
+     * @post piano e capienza contengono i valori indicati
      */
     public Aula(String codice, String nome, String edificio, int piano, int capienza)
             throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        verificaTesto(codice, "codice");
+        verificaDati(nome, edificio, capienza);
+
+        this.codice = codice.trim();
+        this.nome = nome.trim();
+        this.edificio = edificio.trim();
+        this.piano = piano;
+        this.capienza = capienza;
     }
 
     /**
@@ -58,7 +73,12 @@ public class Aula implements Serializable {
      */
     public void modifica(String nome, String edificio, int piano, int capienza)
             throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        // valida PRIMA di assegnare, così un errore non cambia l'aula
+        verificaDati(nome, edificio, capienza);
+        this.nome = nome.trim();
+        this.edificio = edificio.trim();
+        this.piano = piano;
+        this.capienza = capienza;
     }
 
     /**
@@ -66,7 +86,7 @@ public class Aula implements Serializable {
      * @return il codice, come inserito alla creazione
      */
     public String getCodice() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return codice;
     }
 
     /**
@@ -74,7 +94,7 @@ public class Aula implements Serializable {
      * @return il nome, non vuoto
      */
     public String getNome() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return nome;
     }
 
     /**
@@ -82,7 +102,7 @@ public class Aula implements Serializable {
      * @return l'edificio, non vuoto
      */
     public String getEdificio() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return edificio;
     }
 
     /**
@@ -90,7 +110,7 @@ public class Aula implements Serializable {
      * @return il piano (0 piano terra, valori negativi per i piani interrati)
      */
     public int getPiano() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return piano;
     }
 
     /**
@@ -98,7 +118,7 @@ public class Aula implements Serializable {
      * @return il numero di posti, maggiore di 0
      */
     public int getCapienza() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return capienza;
     }
 
     /**
@@ -108,7 +128,15 @@ public class Aula implements Serializable {
      */
     @Override
     public boolean equals(Object o) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Aula)) {
+            return false;
+        }
+        
+        Aula altra = (Aula) o;
+        return chiave().equals(altra.chiave());
     }
 
     /**
@@ -118,7 +146,7 @@ public class Aula implements Serializable {
      */
     @Override
     public int hashCode() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return chiave().hashCode();
     }
 
     /**
@@ -127,6 +155,32 @@ public class Aula implements Serializable {
      */
     @Override
     public String toString() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return codice + " - " + nome +
+                " (" + edificio + ", piano " + piano + ", " + capienza + " posti)";
     }
+    
+    // helper privati
+    /** Chiave di confronto: codice in maiuscolo, indipendente dalla lingua (ED2.1). */
+    private String chiave() {
+        return codice.toUpperCase(Locale.ROOT);
+    }
+
+    /** Rifiuta valori null o vuoti (solo spazi inclusi). */
+    private static void verificaTesto(String valore, String campo)
+            throws DatiNonValidiException {
+        if (valore == null || valore.isBlank()) {
+            throw new DatiNonValidiException("Il campo " + campo + " non può essere vuoto");
+        }
+    }
+
+    /** Controlli comuni a costruttore e modifica (ED2.2, ED2.3, ED2.5). */
+    private static void verificaDati(String nome, String edificio, int capienza)
+            throws DatiNonValidiException {
+        verificaTesto(nome, "nome");
+        verificaTesto(edificio, "edificio");
+        if (capienza <= 0) {
+            throw new DatiNonValidiException("La capienza deve essere un numero intero maggiore di 0");
+        }
+    }
+    
 }
