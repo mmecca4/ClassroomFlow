@@ -9,6 +9,7 @@ import com.mycompany.classroomflow.model.eccezioni.SovrapposizioneException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -66,7 +67,22 @@ public class RegistroPrenotazioni {
      */
     public void inserisciSerie(List<Prenotazione> occorrenze)
             throws SovrapposizioneException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert occorrenze != null && !occorrenze.isEmpty() : "precondizione violata";
+
+        // Prima si controllano tutte le occorrenze, poi si inserisce: o tutte o nessuna.
+        List<Prenotazione> inConflitto = new ArrayList<>();
+        for (Prenotazione occorrenza : occorrenze) {
+            if (!verifica.trovaConflitti(occorrenza, prenotazioni).isEmpty()) {
+                inConflitto.add(occorrenza);
+            }
+        }
+        if (!inConflitto.isEmpty()) {
+            Collections.sort(inConflitto);
+            throw new SovrapposizioneException(
+                    "Prenotazione ricorrente non inserita. Date in conflitto: "
+                    + elencoDate(inConflitto), inConflitto);
+        }
+        prenotazioni.addAll(occorrenze);
     }
 
     /**
@@ -129,7 +145,9 @@ public class RegistroPrenotazioni {
      * @post il registro non è modificato
      */
     public int contaOccorrenzeDa(Prenotazione p) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert p != null : "precondizione violata";
+
+        return occorrenzeDa(p).size();
     }
 
     /**
@@ -141,7 +159,11 @@ public class RegistroPrenotazioni {
      * @post le occorrenze precedenti a p restano nel registro (FI3.16, FI3.17)
      */
     public List<Prenotazione> rimuoviOccorrenzeDa(Prenotazione p) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert p != null : "precondizione violata";
+
+        List<Prenotazione> daRimuovere = occorrenzeDa(p);
+        prenotazioni.removeAll(daRimuovere);
+        return daRimuovere;
     }
 
     /**
@@ -156,7 +178,10 @@ public class RegistroPrenotazioni {
      * @post tutte le prenotazioni di rimosse fanno parte del registro
      */
     public void ripristina(List<Prenotazione> rimosse) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert rimosse != null : "precondizione violata";
+
+        // Nessun controllo dei conflitti: per la precondizione erano già nel registro.
+        prenotazioni.addAll(rimosse);
     }
 
     /**
@@ -207,7 +232,20 @@ public class RegistroPrenotazioni {
      * @post il registro non è modificato
      */
     public boolean aulaLibera(Aula aula, LocalDate data, LocalTime inizio, LocalTime fine) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert aula != null && data != null && inizio != null && fine != null
+                : "precondizione violata";
+
+        // Stesso criterio di Prenotazione.siSovrapponeTemporalmente: qui però non c'è
+        // una prenotazione da confrontare, ma solo una fascia oraria.
+        for (Prenotazione p : prenotazioni) {
+            boolean sovrapposta = p.getData().equals(data)
+                    && p.getOraInizio().isBefore(fine)
+                    && inizio.isBefore(p.getOraFine());
+            if (p.getAula().equals(aula) && sovrapposta) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -246,6 +284,45 @@ public class RegistroPrenotazioni {
             }
         }
         return conteggio;
+    }
+
+    /**
+     * Restituisce p e le occorrenze successive della sua serie, in ordine cronologico;
+     * solo p se è una prenotazione singola. Usato da contaOccorrenzeDa e
+     * rimuoviOccorrenzeDa, così le due operazioni considerano sempre le stesse occorrenze.
+     */
+    private List<Prenotazione> occorrenzeDa(Prenotazione p) {
+        List<Prenotazione> risultato = new ArrayList<>();
+        if (!p.faParteDiSerie()) {
+            risultato.add(p);
+            return risultato;
+        }
+        for (Prenotazione q : prenotazioni) {
+            // Le serie si confrontano per id: dopo il caricamento da file
+            // potrebbero non essere più lo stesso oggetto.
+            boolean stessaSerie = q.faParteDiSerie()
+                    && q.getSerie().getId() == p.getSerie().getId();
+            if (stessaSerie && !q.getInizio().isBefore(p.getInizio())) {
+                risultato.add(q);
+            }
+        }
+        Collections.sort(risultato);
+        return risultato;
+    }
+
+    /**
+     * Elenca le date delle prenotazioni indicate, per il messaggio di errore (IU5.2).
+     */
+    private String elencoDate(List<Prenotazione> elenco) {
+        DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        StringBuilder testo = new StringBuilder();
+        for (Prenotazione p : elenco) {
+            if (testo.length() > 0) {
+                testo.append(", ");
+            }
+            testo.append(p.getData().format(formato));
+        }
+        return testo.toString();
     }
 
     // Confronti sugli identificativi senza distinguere maiuscole e minuscole

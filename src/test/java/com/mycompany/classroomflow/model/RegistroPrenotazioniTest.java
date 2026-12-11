@@ -14,6 +14,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.ArrayList;
+import java.util.Arrays;
 
 /**
  * @brief Test di unità della classe RegistroPrenotazioni.
@@ -411,5 +413,242 @@ public class RegistroPrenotazioniTest {
         LocalDateTime adesso = LocalDateTime.of(GIORNO, ORE_9);
         assertEquals(0, registro.contaFuturePerAula("A1", adesso));
         assertEquals(0, registro.contaFuturePerDocente("m.rossi@unisa.it", adesso));
+    }
+    
+    // ---------------------------------------------------------------
+    // Serie: inserisciSerie, contaOccorrenzeDa, rimuoviOccorrenzeDa, ripristina
+    // ---------------------------------------------------------------
+
+    /**
+     * Crea le occorrenze settimanali di una serie in aula A1 con il prof. Rossi,
+     * dalle 10 alle 12, a partire da GIORNO.
+     */
+    private List<Prenotazione> creaSerie(int settimane) throws DatiNonValidiException {
+        Serie serie = new Serie(registro.nuovoIdSerie(), GIORNO.plusWeeks(settimane - 1));
+        List<Prenotazione> occorrenze = new ArrayList<>();
+        for (int i = 0; i < settimane; i++) {
+            occorrenze.add(new Prenotazione(aulaA1, rossi, TipoAttivita.LEZIONE,
+                    "Analisi 1", GIORNO.plusWeeks(i), ORE_10, ORE_12, serie));
+        }
+        return occorrenze;
+    }
+
+    /**
+     * Una serie senza conflitti viene inserita per intero.
+     */
+    @Test
+    public void testInserisciSerie() throws Exception {
+        List<Prenotazione> occorrenze = creaSerie(4);
+        registro.inserisciSerie(occorrenze);
+
+        assertEquals(4, registro.tutteOrdinate().size());
+        assertTrue(registro.tutteOrdinate().containsAll(occorrenze));
+    }
+
+    /**
+     * Valore limite: una serie con una sola occorrenza.
+     */
+    @Test
+    public void testInserisciSerieUnaOccorrenza() throws Exception {
+        registro.inserisciSerie(creaSerie(1));
+        assertEquals(1, registro.tutteOrdinate().size());
+    }
+
+    /**
+     * Tutto o niente: basta un'occorrenza in conflitto e non viene inserita nessuna.
+     */
+    @Test
+    public void testInserisciSerieConflittoNessunaInserita() throws Exception {
+        Prenotazione esistente = crea(aulaA1, bianchi, GIORNO.plusWeeks(2), ORE_11, ORE_12);
+        registro.inserisci(esistente);
+        List<Prenotazione> occorrenze = creaSerie(4);
+
+        SovrapposizioneException e = assertThrows(SovrapposizioneException.class,
+                () -> registro.inserisciSerie(occorrenze));
+
+        assertEquals(1, e.getConflitti().size());
+        assertSame(occorrenze.get(2), e.getConflitti().get(0));
+        assertEquals(1, registro.tutteOrdinate().size());
+        assertSame(esistente, registro.tutteOrdinate().get(0));
+    }
+
+    /**
+     * Più occorrenze in conflitto sono riportate tutte, in ordine cronologico (FI3.10),
+     * e le loro date compaiono nel messaggio (IU5.2).
+     */
+    @Test
+    public void testInserisciSerieConflittiInOrdine() throws Exception {
+        registro.inserisci(crea(aulaB2, rossi, GIORNO.plusWeeks(3), ORE_9, ORE_11));
+        registro.inserisci(crea(aulaA1, bianchi, GIORNO, ORE_11, ORE_12));
+        List<Prenotazione> occorrenze = creaSerie(4);
+
+        SovrapposizioneException e = assertThrows(SovrapposizioneException.class,
+                () -> registro.inserisciSerie(occorrenze));
+
+        assertEquals(Arrays.asList(occorrenze.get(0), occorrenze.get(3)), e.getConflitti());
+        assertTrue(e.getMessage().contains("14/12/2026"));
+        assertTrue(e.getMessage().contains("04/01/2027"));
+    }
+
+    /**
+     * contaOccorrenzeDa conta l'occorrenza indicata e le successive della stessa serie.
+     */
+    @Test
+    public void testContaOccorrenzeDa() throws Exception {
+        List<Prenotazione> occorrenze = creaSerie(4);
+        registro.inserisciSerie(occorrenze);
+
+        assertEquals(4, registro.contaOccorrenzeDa(occorrenze.get(0)));
+        assertEquals(2, registro.contaOccorrenzeDa(occorrenze.get(2)));
+        // Valore limite: dall'ultima occorrenza si conta solo quella.
+        assertEquals(1, registro.contaOccorrenzeDa(occorrenze.get(3)));
+        // Il conteggio non modifica il registro.
+        assertEquals(4, registro.tutteOrdinate().size());
+    }
+
+    /**
+     * Caso speciale: per una prenotazione singola il conteggio è 1.
+     */
+    @Test
+    public void testContaOccorrenzeDaSingola() throws Exception {
+        Prenotazione singola = crea(aulaA1, rossi, GIORNO, ORE_10, ORE_12);
+        registro.inserisci(singola);
+        assertEquals(1, registro.contaOccorrenzeDa(singola));
+    }
+
+    /**
+     * Le occorrenze di un'altra serie non sono contate.
+     */
+    @Test
+    public void testContaOccorrenzeDaAltraSerie() throws Exception {
+        List<Prenotazione> prima = creaSerie(3);
+        registro.inserisciSerie(prima);
+        Serie altra = new Serie(registro.nuovoIdSerie(), GIORNO.plusWeeks(2));
+        for (int i = 0; i < 3; i++) {
+            registro.inserisci(new Prenotazione(aulaB2, bianchi, TipoAttivita.ESAME,
+                    "Fisica", GIORNO.plusWeeks(i), ORE_10, ORE_12, altra));
+        }
+
+        assertEquals(3, registro.contaOccorrenzeDa(prima.get(0)));
+    }
+
+    /**
+     * Rimuove l'occorrenza indicata e le successive; le precedenti restano (FI3.16, FI3.17).
+     */
+    @Test
+    public void testRimuoviOccorrenzeDa() throws Exception {
+        List<Prenotazione> occorrenze = creaSerie(4);
+        registro.inserisciSerie(occorrenze);
+
+        List<Prenotazione> rimosse = registro.rimuoviOccorrenzeDa(occorrenze.get(2));
+
+        assertEquals(Arrays.asList(occorrenze.get(2), occorrenze.get(3)), rimosse);
+        assertEquals(Arrays.asList(occorrenze.get(0), occorrenze.get(1)),
+                registro.tutteOrdinate());
+    }
+
+    /**
+     * Valore limite: partendo dalla prima occorrenza si rimuove l'intera serie.
+     */
+    @Test
+    public void testRimuoviOccorrenzeDaPrima() throws Exception {
+        List<Prenotazione> occorrenze = creaSerie(3);
+        registro.inserisciSerie(occorrenze);
+
+        assertEquals(3, registro.rimuoviOccorrenzeDa(occorrenze.get(0)).size());
+        assertTrue(registro.tutteOrdinate().isEmpty());
+    }
+
+    /**
+     * Caso speciale: per una prenotazione singola si rimuove solo quella.
+     */
+    @Test
+    public void testRimuoviOccorrenzeDaSingola() throws Exception {
+        Prenotazione singola = crea(aulaA1, rossi, GIORNO, ORE_10, ORE_12);
+        Prenotazione altra = crea(aulaB2, bianchi, GIORNO, ORE_10, ORE_12);
+        registro.inserisci(singola);
+        registro.inserisci(altra);
+
+        assertEquals(Arrays.asList(singola), registro.rimuoviOccorrenzeDa(singola));
+        assertEquals(Arrays.asList(altra), registro.tutteOrdinate());
+    }
+
+    /**
+     * ripristina annulla una cancellazione: il registro torna com'era (NF4.2).
+     */
+    @Test
+    public void testRipristina() throws Exception {
+        List<Prenotazione> occorrenze = creaSerie(4);
+        registro.inserisciSerie(occorrenze);
+        List<Prenotazione> prima = registro.tutteOrdinate();
+
+        List<Prenotazione> rimosse = registro.rimuoviOccorrenzeDa(occorrenze.get(1));
+        registro.ripristina(rimosse);
+
+        assertEquals(prima, registro.tutteOrdinate());
+    }
+
+    /**
+     * ripristina usato al caricamento dell'archivio: registro vuoto, poi tutte le prenotazioni.
+     */
+    @Test
+    public void testRipristinaRegistroVuoto() throws Exception {
+        List<Prenotazione> salvate = Arrays.asList(
+                crea(aulaA1, rossi, GIORNO, ORE_10, ORE_12),
+                crea(aulaB2, bianchi, GIORNO, ORE_10, ORE_12));
+
+        registro.ripristina(salvate);
+
+        assertEquals(2, registro.tutteOrdinate().size());
+    }
+
+    /**
+     * Caso speciale: ripristinare una lista vuota non cambia niente.
+     */
+    @Test
+    public void testRipristinaListaVuota() {
+        registro.ripristina(new ArrayList<>());
+        assertTrue(registro.tutteOrdinate().isEmpty());
+    }
+
+    // ---------------------------------------------------------------
+    // aulaLibera
+    // ---------------------------------------------------------------
+
+    /**
+     * Un'aula senza prenotazioni è libera.
+     */
+    @Test
+    public void testAulaLiberaSenzaPrenotazioni() {
+        assertTrue(registro.aulaLibera(aulaA1, GIORNO, ORE_10, ORE_12));
+    }
+
+    /**
+     * Un'aula prenotata in un orario sovrapposto non è libera.
+     */
+    @Test
+    public void testAulaOccupata() throws Exception {
+        registro.inserisci(crea(aulaA1, rossi, GIORNO, ORE_10, ORE_12));
+        assertFalse(registro.aulaLibera(aulaA1, GIORNO, ORE_11, ORE_13));
+    }
+
+    /**
+     * Valore limite: la fascia subito dopo (o subito prima) di una prenotazione è libera.
+     */
+    @Test
+    public void testAulaLiberaFasceConsecutive() throws Exception {
+        registro.inserisci(crea(aulaA1, rossi, GIORNO, ORE_10, ORE_12));
+        assertTrue(registro.aulaLibera(aulaA1, GIORNO, ORE_12, ORE_13));
+        assertTrue(registro.aulaLibera(aulaA1, GIORNO, ORE_9, ORE_10));
+    }
+
+    /**
+     * Le prenotazioni di altre aule o di altri giorni non contano.
+     */
+    @Test
+    public void testAulaLiberaAltraAulaOAltroGiorno() throws Exception {
+        registro.inserisci(crea(aulaB2, rossi, GIORNO, ORE_10, ORE_12));
+        registro.inserisci(crea(aulaA1, bianchi, GIORNO.plusDays(1), ORE_10, ORE_12));
+        assertTrue(registro.aulaLibera(aulaA1, GIORNO, ORE_10, ORE_12));
     }
 }
