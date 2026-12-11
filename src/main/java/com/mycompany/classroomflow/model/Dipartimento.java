@@ -8,7 +8,10 @@ import com.mycompany.classroomflow.model.eccezioni.OperazioneNonConsentitaExcept
 import com.mycompany.classroomflow.model.eccezioni.SovrapposizioneException;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -61,12 +64,35 @@ public class Dipartimento {
      *       dall'archivio; se l'archivio non esiste ancora sono vuoti
      *       (FI4.1, FI4.2).
      * @return il dipartimento caricato
-     * @throws ArchivioException se l'archivio e' danneggiato o illeggibile;
-     *         in questo caso l'archivio non e' modificato (NF5)
+     * @throws ArchivioException se l'archivio e' danneggiato o illeggibile,
+     *         oppure contiene due aule o due docenti con lo stesso
+     *         identificativo; in questo caso l'archivio non e' modificato
+     *         (NF5)
      */
     public static Dipartimento carica(Archivio archivio, Clock orologio)
             throws ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        DatiArchivio dati = archivio.carica();
+        if (dati == null || dati.aule == null || dati.docenti == null
+                || dati.prenotazioni == null) {
+            throw new ArchivioException("L'archivio e' danneggiato: dati mancanti.");
+        }
+
+        Dipartimento d = new Dipartimento(archivio, orologio);
+        try {
+            for (Aula a : dati.aule) {
+                d.aule.aggiungi(a);
+            }
+            for (Docente doc : dati.docenti) {
+                d.docenti.aggiungi(doc);
+            }
+        } catch (ElementoDuplicatoException e) {
+            throw new ArchivioException("L'archivio e' danneggiato: " + e.getMessage());
+        }
+        // Le prenotazioni salvate erano gia' valide: si reinseriscono senza
+        // ripetere il controllo delle sovrapposizioni.
+        d.prenotazioni.ripristina(dati.prenotazioni);
+        d.prenotazioni.setProssimoIdSerie(dati.prossimoIdSerie);
+        return d;
     }
 
     // ------------------------------------------------------------------
@@ -92,7 +118,15 @@ public class Dipartimento {
     public void aggiungiAula(String codice, String nome, String edificio,
             int piano, int capienza) throws DatiNonValidiException,
             ElementoDuplicatoException, ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        Aula nuova = new Aula(codice, nome, edificio, piano, capienza);
+        aule.aggiungi(nuova);
+        salvaOAnnulla(() -> {
+            try {
+                aule.rimuovi(codice);
+            } catch (ElementoNonTrovatoException e) {
+                throw new IllegalStateException("Annullamento non riuscito", e);
+            }
+        });
     }
 
     /**
@@ -114,7 +148,21 @@ public class Dipartimento {
     public void modificaAula(String codice, String nome, String edificio,
             int piano, int capienza) throws DatiNonValidiException,
             ElementoNonTrovatoException, ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        Aula aula = aule.trova(codice);
+        // Valori precedenti, letti prima della modifica, per l'annullamento.
+        String vecchioNome = aula.getNome();
+        String vecchioEdificio = aula.getEdificio();
+        int vecchioPiano = aula.getPiano();
+        int vecchiaCapienza = aula.getCapienza();
+
+        aula.modifica(nome, edificio, piano, capienza);
+        salvaOAnnulla(() -> {
+            try {
+                aula.modifica(vecchioNome, vecchioEdificio, vecchioPiano, vecchiaCapienza);
+            } catch (DatiNonValidiException e) {
+                throw new IllegalStateException("Annullamento non riuscito", e);
+            }
+        });
     }
 
     /**
@@ -133,7 +181,21 @@ public class Dipartimento {
      */
     public void eliminaAula(String codice) throws ElementoNonTrovatoException,
             OperazioneNonConsentitaException, ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        Aula aula = aule.trova(codice);
+        int future = prenotazioni.contaFuturePerAula(aula.getCodice(), adesso());
+        if (future > 0) {
+            throw new OperazioneNonConsentitaException("L'aula " + aula.getCodice()
+                    + " ha " + future + " prenotazioni future e non puo' essere eliminata.",
+                    future);
+        }
+        aule.rimuovi(codice);
+        salvaOAnnulla(() -> {
+            try {
+                aule.aggiungi(aula);
+            } catch (ElementoDuplicatoException e) {
+                throw new IllegalStateException("Annullamento non riuscito", e);
+            }
+        });
     }
 
     /**
@@ -143,7 +205,7 @@ public class Dipartimento {
      * @return elenco non modificabile delle aule, eventualmente vuoto
      */
     public List<Aula> getAule() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return aule.tutte();
     }
 
     /**
@@ -154,7 +216,7 @@ public class Dipartimento {
      * @return le aule trovate, ordinate per codice; vuoto se nessuna
      */
     public List<Aula> cercaAulePerNome(String testo) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return aule.cercaPerNome(testo);
     }
 
     /**
@@ -166,7 +228,7 @@ public class Dipartimento {
      * @return l'aula trovata, oppure un Optional vuoto
      */
     public Optional<Aula> cercaAulePerCodice(String codice) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return aule.cercaPerCodice(codice);
     }
 
     /**
@@ -178,7 +240,7 @@ public class Dipartimento {
      * @throws DatiNonValidiException se min <= 0
      */
     public List<Aula> cercaAulePerCapienza(int min) throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return aule.cercaPerCapienzaMinima(min);
     }
 
     // ------------------------------------------------------------------
@@ -203,7 +265,15 @@ public class Dipartimento {
     public void aggiungiDocente(String email, String nome, String cognome)
             throws DatiNonValidiException, ElementoDuplicatoException,
             ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        Docente nuovo = new Docente(email, nome, cognome);
+        docenti.aggiungi(nuovo);
+        salvaOAnnulla(() -> {
+            try {
+                docenti.rimuovi(email);
+            } catch (ElementoNonTrovatoException e) {
+                throw new IllegalStateException("Annullamento non riuscito", e);
+            }
+        });
     }
 
     /**
@@ -224,7 +294,18 @@ public class Dipartimento {
     public void modificaDocente(String email, String nome, String cognome)
             throws DatiNonValidiException, ElementoNonTrovatoException,
             ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        Docente docente = docenti.trova(email);
+        String vecchioNome = docente.getNome();
+        String vecchioCognome = docente.getCognome();
+
+        docente.modifica(nome, cognome);
+        salvaOAnnulla(() -> {
+            try {
+                docente.modifica(vecchioNome, vecchioCognome);
+            } catch (DatiNonValidiException e) {
+                throw new IllegalStateException("Annullamento non riuscito", e);
+            }
+        });
     }
 
     /**
@@ -243,7 +324,21 @@ public class Dipartimento {
      */
     public void eliminaDocente(String email) throws ElementoNonTrovatoException,
             OperazioneNonConsentitaException, ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        Docente docente = docenti.trova(email);
+        int future = prenotazioni.contaFuturePerDocente(docente.getEmail(), adesso());
+        if (future > 0) {
+            throw new OperazioneNonConsentitaException("Il docente " + docente.getEmail()
+                    + " ha " + future + " prenotazioni future e non puo' essere eliminato.",
+                    future);
+        }
+        docenti.rimuovi(email);
+        salvaOAnnulla(() -> {
+            try {
+                docenti.aggiungi(docente);
+            } catch (ElementoDuplicatoException e) {
+                throw new IllegalStateException("Annullamento non riuscito", e);
+            }
+        });
     }
 
     /**
@@ -253,7 +348,7 @@ public class Dipartimento {
      * @return elenco non modificabile dei docenti, eventualmente vuoto
      */
     public List<Docente> getDocentiOrdinati() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return docenti.tuttiOrdinati();
     }
 
     /**
@@ -265,7 +360,7 @@ public class Dipartimento {
      * @return i docenti trovati, nell'ordine dell'elenco; vuoto se nessuno
      */
     public List<Docente> cercaDocentiPerCognome(String cognome) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return docenti.cercaPerCognome(cognome);
     }
 
     /**
@@ -277,7 +372,7 @@ public class Dipartimento {
      * @return il docente trovato, oppure un Optional vuoto
      */
     public Optional<Docente> cercaDocentiPerEmail(String email) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return docenti.cercaPerEmail(email);
     }
 
     /**
@@ -289,7 +384,7 @@ public class Dipartimento {
      *         momento attuale (>= 0)
      */
     public int contaPrenotazioniFuturePerAula(String codice) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return prenotazioni.contaFuturePerAula(codice, adesso());
     }
 
     /**
@@ -301,7 +396,7 @@ public class Dipartimento {
      *         momento attuale (>= 0)
      */
     public int contaPrenotazioniFuturePerDocente(String email) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return prenotazioni.contaFuturePerDocente(email, adesso());
     }
 
     // ------------------------------------------------------------------
@@ -324,7 +419,17 @@ public class Dipartimento {
      */
     public List<Aula> auleLibere(LocalDate data, LocalTime inizio,
             LocalTime fine, int capienzaMin) throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        if (!fine.isAfter(inizio)) {
+            throw new DatiNonValidiException(
+                    "L'ora di fine deve essere successiva all'ora di inizio.");
+        }
+        List<Aula> libere = new ArrayList<>();
+        for (Aula a : aule.cercaPerCapienzaMinima(capienzaMin)) {
+            if (prenotazioni.aulaLibera(a, data, inizio, fine)) {
+                libere.add(a);
+            }
+        }
+        return Collections.unmodifiableList(libere);
     }
 
     /**
@@ -354,7 +459,13 @@ public class Dipartimento {
             LocalTime inizio, LocalTime fine) throws DatiNonValidiException,
             ElementoNonTrovatoException, SovrapposizioneException,
             ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        Aula aula = aule.trova(codiceAula);
+        Docente docente = docenti.trova(emailDocente);
+        Prenotazione p = new Prenotazione(aula, docente, tipo, denominazione,
+                data, inizio, fine, null);
+        prenotazioni.inserisci(p);
+        salvaOAnnulla(() -> prenotazioni.rimuovi(p));
+        return p;
     }
 
     /**
@@ -392,7 +503,23 @@ public class Dipartimento {
             LocalDate dataTermine) throws DatiNonValidiException,
             ElementoNonTrovatoException, SovrapposizioneException,
             ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        Aula aula = aule.trova(codiceAula);
+        Docente docente = docenti.trova(emailDocente);
+        List<LocalDate> date = Ricorrenza.dateSettimanali(data, dataTermine);
+
+        Serie serie = new Serie(prenotazioni.nuovoIdSerie(), dataTermine);
+        List<Prenotazione> occorrenze = new ArrayList<>();
+        for (LocalDate giorno : date) {
+            occorrenze.add(new Prenotazione(aula, docente, tipo, denominazione,
+                    giorno, inizio, fine, serie));
+        }
+        prenotazioni.inserisciSerie(occorrenze);
+        salvaOAnnulla(() -> {
+            for (Prenotazione p : occorrenze) {
+                prenotazioni.rimuovi(p);
+            }
+        });
+        return Collections.unmodifiableList(occorrenze);
     }
 
     /**
@@ -403,7 +530,7 @@ public class Dipartimento {
      *         codice dell'aula (FI3.11)
      */
     public List<Prenotazione> getPrenotazioni() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return prenotazioni.tutteOrdinate();
     }
 
     /**
@@ -420,7 +547,7 @@ public class Dipartimento {
      */
     public List<Prenotazione> filtraPrenotazioni(String codiceAula,
             String emailDocente) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return prenotazioni.filtra(codiceAula, emailDocente);
     }
 
     /**
@@ -432,7 +559,7 @@ public class Dipartimento {
      *         compresa; 1 se p non fa parte di una serie
      */
     public int contaOccorrenzeDa(Prenotazione p) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return prenotazioni.contaOccorrenzeDa(p);
     }
 
     /**
@@ -446,7 +573,10 @@ public class Dipartimento {
      * @throws ArchivioException se il salvataggio fallisce
      */
     public void cancellaPrenotazione(Prenotazione p) throws ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        prenotazioni.rimuovi(p);
+        List<Prenotazione> rimosse = new ArrayList<>();
+        rimosse.add(p);
+        salvaOAnnulla(() -> prenotazioni.ripristina(rimosse));
     }
 
     /**
@@ -462,7 +592,9 @@ public class Dipartimento {
      * @throws ArchivioException se il salvataggio fallisce
      */
     public int cancellaOccorrenzeDa(Prenotazione p) throws ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        List<Prenotazione> rimosse = prenotazioni.rimuoviOccorrenzeDa(p);
+        salvaOAnnulla(() -> prenotazioni.ripristina(rimosse));
+        return rimosse.size();
     }
 
     // ------------------------------------------------------------------
@@ -482,6 +614,24 @@ public class Dipartimento {
      * @throws ArchivioException se il salvataggio fallisce
      */
     private void salvaOAnnulla(Runnable annulla) throws ArchivioException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        DatiArchivio dati = new DatiArchivio();
+        dati.aule = new ArrayList<>(aule.tutte());
+        dati.docenti = new ArrayList<>(docenti.tuttiOrdinati());
+        dati.prenotazioni = new ArrayList<>(prenotazioni.tutteOrdinate());
+        dati.prossimoIdSerie = prenotazioni.getProssimoIdSerie();
+        try {
+            archivio.salva(dati);
+        } catch (ArchivioException e) {
+            annulla.run();
+            throw e;
+        }
+    }
+
+    /**
+     * @brief Restituisce il momento attuale letto dall'orologio.
+     * @return data e ora attuali secondo orologio
+     */
+    private LocalDateTime adesso() {
+        return LocalDateTime.now(orologio);
     }
 }
