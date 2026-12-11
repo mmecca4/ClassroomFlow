@@ -11,6 +11,8 @@ import com.mycompany.classroomflow.model.eccezioni.ElementoNonTrovatoException;
 import java.util.List;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 /**
  * @brief Elenco delle aule del dipartimento.
@@ -34,7 +36,11 @@ public class RegistroAule {
      * @post tutte() contiene a
      */
     public void aggiungi(Aula a) throws ElementoDuplicatoException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        String chiave = chiave(a.getCodice());
+        if (aule.containsKey(chiave)) {
+            throw new ElementoDuplicatoException("Esiste già un'aula con codice " + a.getCodice());
+        }
+        aule.put(chiave, a);
     }
 
     /**
@@ -45,7 +51,9 @@ public class RegistroAule {
      * @post tutte() non contiene più l'aula rimossa
      */
     public void rimuovi(String codice) throws ElementoNonTrovatoException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        if (aule.remove(chiave(codice)) == null) {
+            throw new ElementoNonTrovatoException("Nessuna aula con codice " + codice);
+        }
     }
 
     /**
@@ -56,7 +64,11 @@ public class RegistroAule {
      * @pre  codice != null
      */
     public Aula trova(String codice) throws ElementoNonTrovatoException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        Aula a = aule.get(chiave(codice));
+        if (a == null) {
+            throw new ElementoNonTrovatoException("Nessuna aula con codice " + codice);
+        }
+        return a;
     }
 
     /**
@@ -64,7 +76,7 @@ public class RegistroAule {
      * @return lista non modificabile, ordinata per codice (FI1.8)
      */
     public List<Aula> tutte() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return List.copyOf(aule.values());
     }
 
     /**
@@ -74,7 +86,10 @@ public class RegistroAule {
      * @pre  testo != null
      */
     public List<Aula> cercaPerNome(String testo) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        String cercato = testo.trim().toLowerCase(Locale.ROOT);
+        return aule.values().stream()
+                .filter(a -> a.getNome().toLowerCase(Locale.ROOT).contains(cercato))
+                .collect(Collectors.toUnmodifiableList());
     }
 
     /**
@@ -84,7 +99,7 @@ public class RegistroAule {
      * @pre  codice != null
      */
     public Optional<Aula> cercaPerCodice(String codice) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return Optional.ofNullable(aule.get(chiave(codice)));
     }
 
     /**
@@ -94,6 +109,16 @@ public class RegistroAule {
      * @throws DatiNonValidiException se n <= 0
      */
     public List<Aula> cercaPerCapienzaMinima(int n) throws DatiNonValidiException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        if (n <= 0) {
+            throw new DatiNonValidiException("La capienza minima deve essere un numero intero maggiore di 0");
+        }
+        return aule.values().stream()
+                .filter(a -> a.getCapienza() >= n)
+                .collect(Collectors.toUnmodifiableList());
+    }
+    
+    /** Chiave della mappa: codice senza spazi esterni, in maiuscolo (FI1.2). */
+    private static String chiave(String codice) {
+        return codice.trim().toUpperCase(Locale.ROOT);
     }
 }
