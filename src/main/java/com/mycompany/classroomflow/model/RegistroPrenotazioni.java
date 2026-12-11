@@ -9,6 +9,8 @@ import com.mycompany.classroomflow.model.eccezioni.SovrapposizioneException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -25,8 +27,11 @@ import java.util.List;
  */
 public class RegistroPrenotazioni {
 
-    private List<Prenotazione> prenotazioni;
+    private final List<Prenotazione> prenotazioni = new ArrayList<>();
     private int prossimoIdSerie;
+
+    // Il controllo dei conflitti è delegato: il registro decide solo cosa fare se ce ne sono.
+    private final VerificaSovrapposizioni verifica = new VerificaSovrapposizioni();
 
     /**
      * @brief Inserisce una prenotazione singola.
@@ -38,7 +43,16 @@ public class RegistroPrenotazioni {
      *         per aula o per docente (FI3.7, FI3.8)
      */
     public void inserisci(Prenotazione p) throws SovrapposizioneException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert p != null : "precondizione violata";
+
+        List<Prenotazione> conflitti = verifica.trovaConflitti(p, prenotazioni);
+        if (!conflitti.isEmpty()) {
+            // Ordinati come nell'elenco delle prenotazioni, così l'interfaccia li mostra in ordine.
+            Collections.sort(conflitti);
+            throw new SovrapposizioneException(
+                    "L'aula o il docente sono già impegnati in questo orario", conflitti);
+        }
+        prenotazioni.add(p);
     }
 
     /**
@@ -61,7 +75,8 @@ public class RegistroPrenotazioni {
      * @post prossimoIdSerie è incrementato di 1
      */
     public int nuovoIdSerie() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        // Restituisce il valore attuale e poi lo incrementa (post-incremento).
+        return prossimoIdSerie++;
     }
 
     /**
@@ -97,7 +112,9 @@ public class RegistroPrenotazioni {
      * @post le altre occorrenze della stessa serie restano invariate (FI3.15)
      */
     public void rimuovi(Prenotazione p) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert p != null : "precondizione violata";
+
+        prenotazioni.remove(p);
     }
 
     /**
@@ -145,7 +162,10 @@ public class RegistroPrenotazioni {
      *         ora di inizio e codice dell'aula
      */
     public List<Prenotazione> tutteOrdinate() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        // Si ordina una copia: l'elenco interno non viene esposto né modificato.
+        List<Prenotazione> copia = new ArrayList<>(prenotazioni);
+        Collections.sort(copia);
+        return Collections.unmodifiableList(copia);
     }
 
     /**
@@ -161,7 +181,15 @@ public class RegistroPrenotazioni {
      * @post il registro non è modificato
      */
     public List<Prenotazione> filtra(String codiceAula, String emailDocente) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        List<Prenotazione> risultato = new ArrayList<>();
+        for (Prenotazione p : tutteOrdinate()) {
+            boolean aulaOk = codiceAula == null || haAula(p, codiceAula);
+            boolean docenteOk = emailDocente == null || haDocente(p, emailDocente);
+            if (aulaOk && docenteOk) {
+                risultato.add(p);
+            }
+        }
+        return Collections.unmodifiableList(risultato);
     }
 
     /**
@@ -187,7 +215,15 @@ public class RegistroPrenotazioni {
      * @pre codice != null && adesso != null
      */
     public int contaFuturePerAula(String codice, LocalDateTime adesso) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert codice != null && adesso != null : "precondizione violata";
+
+        int conteggio = 0;
+        for (Prenotazione p : prenotazioni) {
+            if (haAula(p, codice) && p.isFutura(adesso)) {
+                conteggio++;
+            }
+        }
+        return conteggio;
     }
 
     /**
@@ -198,6 +234,25 @@ public class RegistroPrenotazioni {
      * @pre email != null && adesso != null
      */
     public int contaFuturePerDocente(String email, LocalDateTime adesso) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        assert email != null && adesso != null : "precondizione violata";
+
+        int conteggio = 0;
+        for (Prenotazione p : prenotazioni) {
+            if (haDocente(p, email) && p.isFutura(adesso)) {
+                conteggio++;
+            }
+        }
+        return conteggio;
+    }
+
+    // Confronti sugli identificativi senza distinguere maiuscole e minuscole
+    // (ED1.1, ED2.1); raccolti qui per non ripeterli in filtra e nei conteggi.
+
+    private boolean haAula(Prenotazione p, String codice) {
+        return p.getAula().getCodice().equalsIgnoreCase(codice.trim());
+    }
+
+    private boolean haDocente(Prenotazione p, String email) {
+        return p.getDocente().getEmail().equalsIgnoreCase(email.trim());
     }
 }
