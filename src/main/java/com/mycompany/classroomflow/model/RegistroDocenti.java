@@ -11,6 +11,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 /**
  * @brief Elenco dei docenti del dipartimento.
@@ -34,7 +36,11 @@ public class RegistroDocenti {
      * @post tuttiOrdinati() contiene d
      */
     public void aggiungi(Docente d) throws ElementoDuplicatoException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        String chiave = chiave(d.getEmail());
+        if (docenti.containsKey(chiave)) {
+            throw new ElementoDuplicatoException("Esiste già un docente con email " + d.getEmail());
+        }
+        docenti.put(chiave, d);
     }
 
     /**
@@ -45,7 +51,9 @@ public class RegistroDocenti {
      * @post tuttiOrdinati() non contiene più il docente rimosso
      */
     public void rimuovi(String email) throws ElementoNonTrovatoException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        if (docenti.remove(chiave(email)) == null) {
+            throw new ElementoNonTrovatoException("Nessun docente con email " + email);
+        }
     }
 
     /**
@@ -56,7 +64,11 @@ public class RegistroDocenti {
      * @pre  email != null
      */
     public Docente trova(String email) throws ElementoNonTrovatoException {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        Docente d = docenti.get(chiave(email));
+        if (d == null) {
+            throw new ElementoNonTrovatoException("Nessun docente con email " + email);
+        }
+        return d;
     }
 
     /**
@@ -64,7 +76,9 @@ public class RegistroDocenti {
      * @return lista non modificabile, ordinata per cognome, poi nome (FI2.8)
      */
     public List<Docente> tuttiOrdinati() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return docenti.values().stream()
+                .sorted()
+                .collect(Collectors.toUnmodifiableList());
     }
 
     /**
@@ -72,9 +86,18 @@ public class RegistroDocenti {
      * @param[in] testo cognome da cercare (corrispondenza esatta, senza distinguere maiuscole e minuscole)
      * @return lista non modificabile, nello stesso ordine di tuttiOrdinati() (FI2.9); vuota se nessuno corrisponde
      * @pre  testo != null
+     * 
+     * Le ricerche per cognome e per email sono a corrispondenza esatta,
+     * senza distinguere maiuscole e minuscole (FI2.9, FI2.10),
+     * e usano lo stesso ordine di tuttiOrdinati().
+     * 
      */
     public List<Docente> cercaPerCognome(String testo) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        String cercato = testo.trim();
+        return docenti.values().stream()
+                .filter(d -> d.getCognome().equalsIgnoreCase(cercato))
+                .sorted()
+                .collect(Collectors.toUnmodifiableList());
     }
 
     /**
@@ -84,6 +107,12 @@ public class RegistroDocenti {
      * @pre  email != null
      */
     public Optional<Docente> cercaPerEmail(String email) {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        return Optional.ofNullable(docenti.get(chiave(email)));
+    }
+    
+    // helper privato
+    /** Chiave della mappa: email senza spazi esterni, in minuscolo (FI2.2). */
+    private static String chiave(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }
