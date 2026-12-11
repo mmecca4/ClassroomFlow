@@ -83,11 +83,12 @@ public class RegistroPrenotazioni {
      * @brief Restituisce l'identificativo che verra' assegnato alla prossima serie.
      *
      * Usato da Dipartimento per salvare il contatore nell'archivio (ED4).
+     * Visibile solo nel package model: serve alla persistenza, non all'interfaccia.
      *
      * @return il valore che nuovoIdSerie() restituira' alla prossima chiamata
      * @post il registro non e' modificato
      */
-    public int getProssimoIdSerie() {
+    int getProssimoIdSerie() {
         return prossimoIdSerie;
     }
 
@@ -96,11 +97,13 @@ public class RegistroPrenotazioni {
      *
      * Usato da Dipartimento.carica per ripristinare il contatore letto
      * dall'archivio, cosi' le nuove serie non riusano identificativi esistenti.
+     * Visibile solo nel package model: dall'esterno si potrebbe violare
+     * l'unicita' degli identificativi delle serie.
      *
      * @param[in] valore il prossimo identificativo da assegnare
      * @post getProssimoIdSerie() == valore
      */
-    public void setProssimoIdSerie(int valore) {
+    void setProssimoIdSerie(int valore) {
         this.prossimoIdSerie = valore;
     }
 
