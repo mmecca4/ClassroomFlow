@@ -1,7 +1,11 @@
 package com.mycompany.classroomflow.ui;
 
 import com.mycompany.classroomflow.model.Dipartimento;
+import com.mycompany.classroomflow.model.Docente;
+import com.mycompany.classroomflow.model.eccezioni.ClassroomFlowException;
 import javafx.fxml.FXML;
+import javafx.scene.control.TextField;
+import javafx.stage.Stage;
 
 /**
  * @brief Controller della finestra di inserimento e modifica di un docente (IU3.1).
@@ -13,6 +17,16 @@ public class DocenteFormController {
 
     private Dipartimento dipartimento;
 
+    /** true se la finestra modifica un docente esistente (UC7). */
+    private boolean inModifica;
+
+    @FXML
+    private TextField campoEmail;
+    @FXML
+    private TextField campoNome;
+    @FXML
+    private TextField campoCognome;
+
     /**
      * @brief Riceve il Dipartimento da DocentiController.
      * @param[in] d modello dell'applicazione
@@ -20,7 +34,24 @@ public class DocenteFormController {
      * @post Il controller usa d per tutte le operazioni.
      */
     public void setDipartimento(Dipartimento d) {
+        assert d != null : "precondizione violata";
         this.dipartimento = d;
+    }
+
+    /**
+     * @brief Prepara la finestra per la modifica di un docente esistente (UC7).
+     * @param[in] docente docente da modificare
+     * @pre docente != null
+     * @post I campi contengono i dati del docente e l'email non è
+     *       modificabile.
+     */
+    public void setDocente(Docente docente) {
+        assert docente != null : "precondizione violata";
+        inModifica = true;
+        campoEmail.setText(docente.getEmail());
+        campoEmail.setDisable(true);
+        campoNome.setText(docente.getNome());
+        campoCognome.setText(docente.getCognome());
     }
 
     /**
@@ -35,7 +66,18 @@ public class DocenteFormController {
      */
     @FXML
     private void salva() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        try {
+            if (inModifica) {
+                dipartimento.modificaDocente(campoEmail.getText(), campoNome.getText(),
+                        campoCognome.getText());
+            } else {
+                dipartimento.aggiungiDocente(campoEmail.getText(), campoNome.getText(),
+                        campoCognome.getText());
+            }
+            chiudi();
+        } catch (ClassroomFlowException e) {
+            Messaggi.errore(e.getMessage());   // dati non validi, email duplicata, salvataggio
+        }
     }
 
     /**
@@ -45,6 +87,13 @@ public class DocenteFormController {
      */
     @FXML
     private void annulla() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        chiudi();
+    }
+
+    /**
+     * @brief Chiude la finestra del form.
+     */
+    private void chiudi() {
+        ((Stage) campoEmail.getScene().getWindow()).close();
     }
 }
