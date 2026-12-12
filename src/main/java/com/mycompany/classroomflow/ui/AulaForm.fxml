@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Finestra di inserimento e modifica di un'aula (IU2.1). -->
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.mycompany.classroomflow.ui.AulaFormController"
+      spacing="16" prefWidth="420">
+    <padding>
+        <Insets top="20" right="20" bottom="20" left="20"/>
+    </padding>
+
+    <GridPane hgap="12" vgap="10">
+        <columnConstraints>
+            <ColumnConstraints minWidth="80"/>
+            <ColumnConstraints hgrow="ALWAYS"/>
+        </columnConstraints>
+
+        <Label text="Codice" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <TextField fx:id="campoCodice" promptText="es. F1"
+                   GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+        <Label text="Nome" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <TextField fx:id="campoNome" promptText="es. Aula F1"
+                   GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <Label text="Edificio" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <TextField fx:id="campoEdificio" promptText="es. F"
+                   GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+        <Label text="Piano" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <TextField fx:id="campoPiano" promptText="es. 0"
+                   GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+        <Label text="Capienza" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+        <TextField fx:id="campoCapienza" promptText="numero di posti"
+                   GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <HBox spacing="8" alignment="CENTER_RIGHT">
+        <Button text="Annulla" cancelButton="true" onAction="#annulla"/>
+        <Button text="Salva" styleClass="primario" defaultButton="true" onAction="#salva"/>
+    </HBox>
+</VBox>
