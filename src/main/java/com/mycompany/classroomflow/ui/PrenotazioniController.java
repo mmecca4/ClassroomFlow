@@ -1,7 +1,27 @@
 package com.mycompany.classroomflow.ui;
 
+import com.mycompany.classroomflow.model.Aula;
 import com.mycompany.classroomflow.model.Dipartimento;
+import com.mycompany.classroomflow.model.Docente;
+import com.mycompany.classroomflow.model.Prenotazione;
+import com.mycompany.classroomflow.model.eccezioni.ArchivioException;
+import java.io.IOException;
+import java.net.URL;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 
 /**
  * @brief Controller della schermata Prenotazioni (IU4, IU4.3).
@@ -13,16 +33,94 @@ import javafx.fxml.FXML;
  */
 public class PrenotazioniController {
 
+    /** Formato delle date mostrate nella tabella, ad esempio 15/12/2026. */
+    private static final DateTimeFormatter FORMATO_DATA =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    /** Prima voce dei due menu a tendina: disattiva il filtro. */
+    private static final String TUTTE_LE_AULE = "Tutte le aule";
+    private static final String TUTTI_I_DOCENTI = "Tutti i docenti";
+
     private Dipartimento dipartimento;
+
+    /*
+     * I menu a tendina mostrano testi leggibili ("F1 - Aula F1"), ma il
+     * modello vuole codici ed email. Queste due liste hanno lo stesso
+     * ordine delle voci dei menu: alla posizione i c'è il codice (o
+     * l'email) della voce i. In posizione 0 c'è null, cioè "nessun filtro".
+     */
+    private final List<String> codiciAule = new ArrayList<>();
+    private final List<String> emailDocenti = new ArrayList<>();
+
+    @FXML
+    private ComboBox<String> filtroAula;
+    @FXML
+    private ComboBox<String> filtroDocente;
+    @FXML
+    private TableView<Prenotazione> tabella;
+    @FXML
+    private TableColumn<Prenotazione, String> colonnaData;
+    @FXML
+    private TableColumn<Prenotazione, String> colonnaInizio;
+    @FXML
+    private TableColumn<Prenotazione, String> colonnaFine;
+    @FXML
+    private TableColumn<Prenotazione, String> colonnaAula;
+    @FXML
+    private TableColumn<Prenotazione, String> colonnaDocente;
+    @FXML
+    private TableColumn<Prenotazione, String> colonnaTipo;
+    @FXML
+    private TableColumn<Prenotazione, String> colonnaDenominazione;
+    @FXML
+    private TableColumn<Prenotazione, String> colonnaRicorrente;
+
+    /**
+     * @brief Indica a ogni colonna quale dato della prenotazione mostrare.
+     *
+     * È invocato automaticamente da FXMLLoader dopo aver collegato i campi
+     * dell'FXML. Non usa il Dipartimento, che arriva dopo con setDipartimento.
+     *
+     * @pre I campi dell'FXML sono stati collegati dall'FXMLLoader.
+     * @post Le colonne sanno come ricavare il proprio testo.
+     */
+    @FXML
+    private void initialize() {
+        colonnaData.setCellValueFactory(c -> testo(
+                c.getValue().getData().format(FORMATO_DATA)));
+        colonnaInizio.setCellValueFactory(c -> testo(
+                c.getValue().getOraInizio().toString()));
+        colonnaFine.setCellValueFactory(c -> testo(
+                c.getValue().getOraFine().toString()));
+        colonnaAula.setCellValueFactory(c -> testo(
+                c.getValue().getAula().getCodice()));
+        colonnaDocente.setCellValueFactory(c -> testo(
+                c.getValue().getDocente().getCognome() + " "
+                + c.getValue().getDocente().getNome()));
+        colonnaTipo.setCellValueFactory(c -> testo(
+                c.getValue().getTipo().toString()));
+        colonnaDenominazione.setCellValueFactory(c -> testo(
+                c.getValue().getDenominazione()));
+        // Colonna "Ric.": un segno per le occorrenze di una serie (IU4).
+        colonnaRicorrente.setCellValueFactory(c -> testo(
+                c.getValue().faParteDiSerie() ? "✓" : ""));
+    }
 
     /**
      * @brief Riceve il Dipartimento dal Navigatore.
+     *
+     * Riempie i due menu a tendina e mostra tutte le prenotazioni (UC14).
+     *
      * @param[in] d modello dell'applicazione
      * @pre d != null
-     * @post Il controller usa d per tutte le operazioni.
+     * @post Il controller usa d per tutte le operazioni; i filtri sono
+     *       disattivati e la tabella mostra tutte le prenotazioni.
      */
     public void setDipartimento(Dipartimento d) {
+        assert d != null : "precondizione violata";
         this.dipartimento = d;
+        riempiFiltri();
+        aggiornaTabella();
     }
 
     /**
@@ -32,7 +130,13 @@ public class PrenotazioniController {
      */
     @FXML
     private void nuova() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        FXMLLoader loader = caricaVista("NuovaPrenotazione.fxml");
+        NuovaPrenotazioneController controller = loader.getController();
+        controller.setDipartimento(dipartimento);
+        creaFinestra(loader.getRoot(), "Nuova prenotazione").showAndWait();
+        // La finestra è chiusa: se è stata inserita una prenotazione deve
+        // comparire nella tabella.
+        aggiornaTabella();
     }
 
     /**
@@ -42,7 +146,10 @@ public class PrenotazioniController {
      */
     @FXML
     private void cercaAuleLibere() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        FXMLLoader loader = caricaVista("AuleLibere.fxml");
+        AuleLibereController controller = loader.getController();
+        controller.setDipartimento(dipartimento);
+        creaFinestra(loader.getRoot(), "Cerca aule libere").showAndWait();
     }
 
     /**
@@ -59,7 +166,34 @@ public class PrenotazioniController {
      */
     @FXML
     private void cancella() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        Prenotazione p = tabella.getSelectionModel().getSelectedItem();
+        if (p == null) {
+            Messaggi.errore("Seleziona nella tabella la prenotazione da cancellare.");
+            return;
+        }
+
+        try {
+            if (p.faParteDiSerie()) {
+                // Occorrenza di una serie: una sola finestra con tre scelte,
+                // che vale anche come conferma (IU4.3).
+                int n = dipartimento.contaOccorrenzeDa(p);
+                Scelta scelta = Messaggi.sceltaCancellazione(p, n);
+                if (scelta == Scelta.SOLO_QUESTA) {
+                    dipartimento.cancellaPrenotazione(p);
+                } else if (scelta == Scelta.QUESTA_E_SUCCESSIVE) {
+                    int cancellate = dipartimento.cancellaOccorrenzeDa(p);
+                    informa("Occorrenze cancellate: " + cancellate + ".");
+                }
+            } else if (Messaggi.conferma(descrivi(p))) {
+                // Prenotazione singola: semplice conferma (IU6, NF3).
+                dipartimento.cancellaPrenotazione(p);
+            }
+        } catch (ArchivioException e) {
+            // Il salvataggio è fallito: Dipartimento ha già annullato la
+            // cancellazione, quindi basta avvisare l'Operatore (NF4.2).
+            Messaggi.errore(e.getMessage());
+        }
+        aggiornaTabella();
     }
 
     /**
@@ -74,6 +208,142 @@ public class PrenotazioniController {
      */
     @FXML
     private void filtra() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        aggiornaTabella();
+    }
+
+    // ------------------------------------------------------------------
+    // Metodi di supporto privati
+    // ------------------------------------------------------------------
+
+    /**
+     * @brief Riempie i due menu a tendina con le aule e i docenti attuali.
+     * @post Ogni menu ha come prima voce quella che disattiva il filtro,
+     *       ed è selezionata.
+     */
+    private void riempiFiltri() {
+        filtroAula.getItems().clear();
+        codiciAule.clear();
+        filtroAula.getItems().add(TUTTE_LE_AULE);
+        codiciAule.add(null);
+        for (Aula a : dipartimento.getAule()) {
+            filtroAula.getItems().add(a.getCodice() + " - " + a.getNome());
+            codiciAule.add(a.getCodice());
+        }
+
+        filtroDocente.getItems().clear();
+        emailDocenti.clear();
+        filtroDocente.getItems().add(TUTTI_I_DOCENTI);
+        emailDocenti.add(null);
+        for (Docente doc : dipartimento.getDocentiOrdinati()) {
+            filtroDocente.getItems().add(doc.getCognome() + " " + doc.getNome());
+            emailDocenti.add(doc.getEmail());
+        }
+
+        filtroAula.getSelectionModel().selectFirst();
+        filtroDocente.getSelectionModel().selectFirst();
+    }
+
+    /**
+     * @brief Mostra nella tabella le prenotazioni che soddisfano i filtri.
+     *
+     * Se nessuna prenotazione soddisfa i filtri, la tabella mostra il
+     * segnaposto "Nessuna prenotazione trovata" definito nell'FXML (IU5.3).
+     *
+     * @post La tabella contiene il risultato di filtraPrenotazioni, già
+     *       ordinato per data, ora di inizio e codice dell'aula (FI3.11).
+     */
+    private void aggiornaTabella() {
+        String codiceAula = valoreScelto(filtroAula, codiciAule);
+        String emailDocente = valoreScelto(filtroDocente, emailDocenti);
+        tabella.getItems().setAll(
+                dipartimento.filtraPrenotazioni(codiceAula, emailDocente));
+    }
+
+    /**
+     * @brief Restituisce il codice o l'email della voce scelta in un menu.
+     * @param[in] menu menu a tendina
+     * @param[in] valori codici o email, nello stesso ordine delle voci
+     * @return il valore della voce scelta; null se è scelta la prima voce
+     *         ("nessun filtro") o nessuna voce
+     */
+    private static String valoreScelto(ComboBox<String> menu, List<String> valori) {
+        int indice = menu.getSelectionModel().getSelectedIndex();
+        if (indice < 0) {
+            return null;
+        }
+        return valori.get(indice);
+    }
+
+    /**
+     * @brief Descrive una prenotazione per la finestra di conferma (IU6).
+     * @param[in] p prenotazione da descrivere
+     * @return denominazione, data, orario e aula della prenotazione
+     */
+    private static String descrivi(Prenotazione p) {
+        return p.getDenominazione() + " - " + p.getData().format(FORMATO_DATA)
+                + ", " + p.getOraInizio() + " - " + p.getOraFine()
+                + " - Aula " + p.getAula().getCodice();
+    }
+
+    /**
+     * @brief Mostra una finestra con un'informazione per l'Operatore.
+     * @param[in] testo testo da mostrare
+     */
+    private static void informa(String testo) {
+        Alert alert = new Alert(AlertType.INFORMATION);
+        alert.setTitle("Operazione completata");
+        alert.setHeaderText(null);
+        alert.setContentText(testo);
+        alert.showAndWait();
+    }
+
+    /**
+     * @brief Avvolge un testo nella proprietà richiesta dalle colonne.
+     * @param[in] valore testo della cella
+     * @return proprietà con il testo indicato
+     */
+    private static SimpleStringProperty testo(String valore) {
+        return new SimpleStringProperty(valore);
+    }
+
+    /**
+     * @brief Carica una vista FXML della cartella delle risorse del package ui.
+     * @param[in] nomeFile nome del file FXML, ad esempio "NuovaPrenotazione.fxml"
+     * @return il loader, già usato: getRoot() e getController() sono pronti
+     * @throws IllegalStateException se il file non esiste o non è valido;
+     *         è un errore di programmazione, non un errore dell'Operatore
+     */
+    private FXMLLoader caricaVista(String nomeFile) {
+        URL posizione = getClass().getResource(nomeFile);
+        if (posizione == null) {
+            throw new IllegalStateException("Vista non trovata: " + nomeFile);
+        }
+        FXMLLoader loader = new FXMLLoader(posizione);
+        try {
+            loader.load();
+        } catch (IOException e) {
+            throw new IllegalStateException("Impossibile caricare la vista " + nomeFile, e);
+        }
+        return loader;
+    }
+
+    /**
+     * @brief Crea una finestra secondaria modale con lo stile comune.
+     *
+     * Finché è aperta, la schermata Prenotazioni non può essere usata.
+     *
+     * @param[in] radice contenuto della finestra
+     * @param[in] titolo titolo della finestra
+     * @return la finestra, pronta per showAndWait()
+     */
+    private Stage creaFinestra(Parent radice, String titolo) {
+        Stage finestra = new Stage();
+        finestra.initModality(Modality.APPLICATION_MODAL);
+        finestra.initOwner(tabella.getScene().getWindow());
+        finestra.setTitle(titolo);
+        Scene scena = new Scene(radice);
+        Navigatore.applicaStile(scena);
+        finestra.setScene(scena);
+        return finestra;
     }
 }

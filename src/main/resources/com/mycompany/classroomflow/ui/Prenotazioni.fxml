@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Schermata Prenotazioni (IU4): filtri, tabella e pulsanti.
+     La barra in alto con "← Home" la aggiunge il Navigatore. -->
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.mycompany.classroomflow.ui.PrenotazioniController"
+      spacing="12">
+    <padding>
+        <Insets top="16" right="16" bottom="16" left="16"/>
+    </padding>
+
+    <!-- Filtri per aula e per docente (UC15) -->
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <Label text="Aula:"/>
+        <ComboBox fx:id="filtroAula" prefWidth="220" onAction="#filtra"/>
+        <Label text="Docente:"/>
+        <ComboBox fx:id="filtroDocente" prefWidth="220" onAction="#filtra"/>
+    </HBox>
+
+    <!-- Tabella di tutte le prenotazioni (UC14) -->
+    <TableView fx:id="tabella" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colonnaData" text="Data" prefWidth="95"/>
+            <TableColumn fx:id="colonnaInizio" text="Inizio" prefWidth="65"/>
+            <TableColumn fx:id="colonnaFine" text="Fine" prefWidth="65"/>
+            <TableColumn fx:id="colonnaAula" text="Aula" prefWidth="80"/>
+            <TableColumn fx:id="colonnaDocente" text="Docente" prefWidth="170"/>
+            <TableColumn fx:id="colonnaTipo" text="Tipo" prefWidth="95"/>
+            <TableColumn fx:id="colonnaDenominazione" text="Denominazione" prefWidth="330"/>
+            <TableColumn fx:id="colonnaRicorrente" text="Ric." prefWidth="45"/>
+        </columns>
+        <!-- Messaggio mostrato al posto della tabella vuota (IU5.3) -->
+        <placeholder>
+            <Label text="Nessuna prenotazione trovata" styleClass="messaggio-vuoto"/>
+        </placeholder>
+    </TableView>
+
+    <!-- Pulsanti (UC11, UC12, UC13, UC16, UC17) -->
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <Button text="Nuova prenotazione" styleClass="primario" onAction="#nuova"/>
+        <Button text="Cerca aule libere" onAction="#cercaAuleLibere"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Cancella" onAction="#cancella"/>
+    </HBox>
+</VBox>
