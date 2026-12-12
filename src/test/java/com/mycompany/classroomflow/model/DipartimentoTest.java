@@ -5,6 +5,7 @@ import com.mycompany.classroomflow.model.eccezioni.DatiNonValidiException;
 import com.mycompany.classroomflow.model.eccezioni.ElementoDuplicatoException;
 import com.mycompany.classroomflow.model.eccezioni.ElementoNonTrovatoException;
 import com.mycompany.classroomflow.model.eccezioni.OperazioneNonConsentitaException;
+import com.mycompany.classroomflow.model.eccezioni.SovrapposizioneException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -15,8 +16,7 @@ import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * @brief Test di unita' della classe Dipartimento (parti 1 e 2: carica,
- *        aule e docenti).
+ * @brief Test di unita' della classe Dipartimento.
  *
  * Al posto del file usa ArchivioInMemoria (test stub) e un orologio fisso
  * all'1 dicembre 2026 alle 10:00, cosi' i risultati non dipendono dal
@@ -28,6 +28,8 @@ public class DipartimentoTest {
     private static final LocalDate FUTURO = LocalDate.of(2026, 12, 10);
     private static final LocalTime ORE_9 = LocalTime.of(9, 0);
     private static final LocalTime ORE_11 = LocalTime.of(11, 0);
+    private static final LocalTime ORE_10 = LocalTime.of(10, 0);
+    private static final LocalTime ORE_12 = LocalTime.of(12, 0);
 
     private Clock orologio;
     private ArchivioInMemoria archivio;
@@ -65,6 +67,25 @@ public class DipartimentoTest {
         assertTrue(dipartimento.getDocentiOrdinati().isEmpty());
         assertTrue(dipartimento.getPrenotazioni().isEmpty());
         assertEquals(0, archivio.getNumeroSalvataggi());
+    }
+
+    /** UTC1.2: un nuovo Dipartimento ritrova i dati salvati dal precedente. */
+    @Test
+    public void testCaricaDatiSalvati() throws Exception {
+        preparaAuleEDocenti();
+        List<Prenotazione> prima = dipartimento.prenotaRicorrente("A1", "rossi@unisa.it",
+                TipoAttivita.LEZIONE, "Analisi", FUTURO, ORE_9, ORE_11, FUTURO.plusWeeks(1));
+
+        Dipartimento ricaricato = Dipartimento.carica(archivio, orologio);
+
+        assertEquals(2, ricaricato.getAule().size());
+        assertEquals(2, ricaricato.getDocentiOrdinati().size());
+        assertEquals(2, ricaricato.getPrenotazioni().size());
+        // Il contatore delle serie e' stato salvato: la nuova serie ha un
+        // identificativo diverso da quella gia' presente.
+        List<Prenotazione> dopo = ricaricato.prenotaRicorrente("B2", "bianchi@unisa.it",
+                TipoAttivita.ESAME, "Fisica", FUTURO, ORE_9, ORE_11, FUTURO);
+        assertNotEquals(prima.get(0).getSerie().getId(), dopo.get(0).getSerie().getId());
     }
 
     /** UTC1.3: un archivio con due aule con lo stesso codice e' danneggiato. */
@@ -357,5 +378,216 @@ public class DipartimentoTest {
         assertEquals(1, dipartimento.contaPrenotazioniFuturePerAula("A1"));
         assertEquals(1, dipartimento.contaPrenotazioniFuturePerDocente("rossi@unisa.it"));
         assertEquals(0, dipartimento.contaPrenotazioniFuturePerAula("B2"));
+    }
+
+    // ------------------------------------------------------------------
+    // Prenotazioni (UC11 - UC18)
+    // ------------------------------------------------------------------
+
+    /** UTC4.1: prenotazione singola inserita e salvata (UC12). */
+    @Test
+    public void testPrenotaSingola() throws Exception {
+        preparaAuleEDocenti();
+
+        Prenotazione p = dipartimento.prenotaSingola("A1", "rossi@unisa.it",
+                TipoAttivita.LEZIONE, "Analisi", FUTURO, ORE_9, ORE_11);
+
+        assertEquals(1, dipartimento.getPrenotazioni().size());
+        assertSame(p, dipartimento.getPrenotazioni().get(0));
+        assertNull(p.getSerie());
+        assertEquals(1, archivio.getDatiSalvati().prenotazioni.size());
+    }
+
+    /** UTC4.2: aula inesistente. */
+    @Test
+    public void testPrenotaSingolaAulaNonTrovata() throws Exception {
+        preparaAuleEDocenti();
+
+        assertThrows(ElementoNonTrovatoException.class,
+                () -> dipartimento.prenotaSingola("Z9", "rossi@unisa.it",
+                        TipoAttivita.LEZIONE, "Analisi", FUTURO, ORE_9, ORE_11));
+        assertTrue(dipartimento.getPrenotazioni().isEmpty());
+    }
+
+    /** UTC4.3: stessa aula con orari sovrapposti (UC18). */
+    @Test
+    public void testPrenotaSingolaSovrapposta() throws Exception {
+        preparaAuleEDocenti();
+        dipartimento.prenotaSingola("A1", "rossi@unisa.it", TipoAttivita.LEZIONE,
+                "Analisi", FUTURO, ORE_9, ORE_11);
+
+        assertThrows(SovrapposizioneException.class,
+                () -> dipartimento.prenotaSingola("A1", "bianchi@unisa.it",
+                        TipoAttivita.ESAME, "Fisica", FUTURO, ORE_10, ORE_12));
+        assertEquals(1, dipartimento.getPrenotazioni().size());
+    }
+
+    /** UTC4.4: se il salvataggio fallisce la prenotazione non resta. */
+    @Test
+    public void testPrenotaSingolaSalvataggioFallito() throws Exception {
+        preparaAuleEDocenti();
+        archivio.setSalvataggioFallisce(true);
+
+        assertThrows(ArchivioException.class,
+                () -> dipartimento.prenotaSingola("A1", "rossi@unisa.it",
+                        TipoAttivita.LEZIONE, "Analisi", FUTURO, ORE_9, ORE_11));
+        assertTrue(dipartimento.getPrenotazioni().isEmpty());
+    }
+
+    /** UTC4.5: ricorrente di 4 settimane, tutte della stessa serie (UC13). */
+    @Test
+    public void testPrenotaRicorrente() throws Exception {
+        preparaAuleEDocenti();
+
+        List<Prenotazione> occorrenze = dipartimento.prenotaRicorrente("A1",
+                "rossi@unisa.it", TipoAttivita.LEZIONE, "Analisi",
+                FUTURO, ORE_9, ORE_11, FUTURO.plusWeeks(3));
+
+        assertEquals(4, occorrenze.size());
+        assertEquals(4, dipartimento.getPrenotazioni().size());
+        for (int i = 0; i < occorrenze.size(); i++) {
+            assertEquals(FUTURO.plusWeeks(i), occorrenze.get(i).getData());
+            assertSame(occorrenze.get(0).getSerie(), occorrenze.get(i).getSerie());
+        }
+        // 4 salvataggi per aule e docenti, 1 solo per tutta la serie.
+        assertEquals(5, archivio.getNumeroSalvataggi());
+    }
+
+    /** UTC4.6: se un'occorrenza e' in conflitto non se ne inserisce
+     *  nessuna (FI3.9). */
+    @Test
+    public void testPrenotaRicorrenteConConflitto() throws Exception {
+        preparaAuleEDocenti();
+        dipartimento.prenotaSingola("A1", "bianchi@unisa.it", TipoAttivita.ESAME,
+                "Fisica", FUTURO.plusWeeks(2), ORE_10, ORE_12);
+
+        assertThrows(SovrapposizioneException.class,
+                () -> dipartimento.prenotaRicorrente("A1", "rossi@unisa.it",
+                        TipoAttivita.LEZIONE, "Analisi", FUTURO, ORE_9, ORE_11,
+                        FUTURO.plusWeeks(3)));
+        assertEquals(1, dipartimento.getPrenotazioni().size());
+    }
+
+    /** UTC4.7: data di termine precedente alla data iniziale. */
+    @Test
+    public void testPrenotaRicorrenteDataTermineNonValida() throws Exception {
+        preparaAuleEDocenti();
+
+        assertThrows(DatiNonValidiException.class,
+                () -> dipartimento.prenotaRicorrente("A1", "rossi@unisa.it",
+                        TipoAttivita.LEZIONE, "Analisi", FUTURO, ORE_9, ORE_11,
+                        FUTURO.minusDays(1)));
+        assertTrue(dipartimento.getPrenotazioni().isEmpty());
+    }
+
+    /** UTC4.8: se il salvataggio fallisce nessuna occorrenza resta. */
+    @Test
+    public void testPrenotaRicorrenteSalvataggioFallito() throws Exception {
+        preparaAuleEDocenti();
+        archivio.setSalvataggioFallisce(true);
+
+        assertThrows(ArchivioException.class,
+                () -> dipartimento.prenotaRicorrente("A1", "rossi@unisa.it",
+                        TipoAttivita.LEZIONE, "Analisi", FUTURO, ORE_9, ORE_11,
+                        FUTURO.plusWeeks(3)));
+        assertTrue(dipartimento.getPrenotazioni().isEmpty());
+    }
+
+    /** UTC4.9: aule libere per fascia oraria e capienza (UC11). */
+    @Test
+    public void testAuleLibere() throws Exception {
+        preparaAuleEDocenti();
+        dipartimento.prenotaSingola("A1", "rossi@unisa.it", TipoAttivita.LEZIONE,
+                "Analisi", FUTURO, ORE_9, ORE_11);
+
+        List<Aula> libere = dipartimento.auleLibere(FUTURO, ORE_10, ORE_12, 10);
+        assertEquals(1, libere.size());
+        assertEquals("B2", libere.get(0).getCodice());
+
+        // Fascia consecutiva: A1 e' libera dalle 11 alle 12.
+        assertEquals(2, dipartimento.auleLibere(FUTURO, ORE_11, ORE_12, 10).size());
+        // Capienza minima: solo B2 ha almeno 100 posti.
+        assertEquals(1, dipartimento.auleLibere(FUTURO, ORE_11, ORE_12, 100).size());
+    }
+
+    /** UTC4.10: fascia oraria non valida. */
+    @Test
+    public void testAuleLibereOrarioNonValido() throws Exception {
+        preparaAuleEDocenti();
+
+        assertThrows(DatiNonValidiException.class,
+                () -> dipartimento.auleLibere(FUTURO, ORE_11, ORE_9, 10));
+    }
+
+    /** UTC4.11: filtro per aula, per docente e senza filtri (UC15). */
+    @Test
+    public void testFiltraPrenotazioni() throws Exception {
+        preparaAuleEDocenti();
+        dipartimento.prenotaSingola("A1", "rossi@unisa.it", TipoAttivita.LEZIONE,
+                "Analisi", FUTURO, ORE_9, ORE_11);
+        dipartimento.prenotaSingola("B2", "bianchi@unisa.it", TipoAttivita.ESAME,
+                "Fisica", FUTURO, ORE_9, ORE_11);
+
+        assertEquals(1, dipartimento.filtraPrenotazioni("A1", null).size());
+        assertEquals(1, dipartimento.filtraPrenotazioni(null, "bianchi@unisa.it").size());
+        assertEquals(0, dipartimento.filtraPrenotazioni("A1", "bianchi@unisa.it").size());
+        assertEquals(2, dipartimento.filtraPrenotazioni(null, null).size());
+    }
+
+    /** UTC4.12: cancellare un'occorrenza lascia le altre (UC16, FI3.15). */
+    @Test
+    public void testCancellaPrenotazione() throws Exception {
+        preparaAuleEDocenti();
+        List<Prenotazione> occorrenze = dipartimento.prenotaRicorrente("A1",
+                "rossi@unisa.it", TipoAttivita.LEZIONE, "Analisi",
+                FUTURO, ORE_9, ORE_11, FUTURO.plusWeeks(3));
+
+        dipartimento.cancellaPrenotazione(occorrenze.get(1));
+
+        assertEquals(3, dipartimento.getPrenotazioni().size());
+        assertFalse(dipartimento.getPrenotazioni().contains(occorrenze.get(1)));
+    }
+
+    /** UTC4.13: se il salvataggio fallisce la prenotazione cancellata torna. */
+    @Test
+    public void testCancellaPrenotazioneSalvataggioFallito() throws Exception {
+        preparaAuleEDocenti();
+        Prenotazione p = dipartimento.prenotaSingola("A1", "rossi@unisa.it",
+                TipoAttivita.LEZIONE, "Analisi", FUTURO, ORE_9, ORE_11);
+        archivio.setSalvataggioFallisce(true);
+
+        assertThrows(ArchivioException.class, () -> dipartimento.cancellaPrenotazione(p));
+        assertEquals(1, dipartimento.getPrenotazioni().size());
+    }
+
+    /** UTC4.14: cancellazione dalla terza occorrenza in poi (UC17). */
+    @Test
+    public void testCancellaOccorrenzeDa() throws Exception {
+        preparaAuleEDocenti();
+        List<Prenotazione> occorrenze = dipartimento.prenotaRicorrente("A1",
+                "rossi@unisa.it", TipoAttivita.LEZIONE, "Analisi",
+                FUTURO, ORE_9, ORE_11, FUTURO.plusWeeks(3));
+
+        assertEquals(2, dipartimento.contaOccorrenzeDa(occorrenze.get(2)));
+        assertEquals(2, dipartimento.cancellaOccorrenzeDa(occorrenze.get(2)));
+
+        List<Prenotazione> rimaste = dipartimento.getPrenotazioni();
+        assertEquals(2, rimaste.size());
+        assertTrue(rimaste.contains(occorrenze.get(0)));
+        assertTrue(rimaste.contains(occorrenze.get(1)));
+    }
+
+    /** UTC4.15: se il salvataggio fallisce tutte le occorrenze tornano. */
+    @Test
+    public void testCancellaOccorrenzeDaSalvataggioFallito() throws Exception {
+        preparaAuleEDocenti();
+        List<Prenotazione> occorrenze = dipartimento.prenotaRicorrente("A1",
+                "rossi@unisa.it", TipoAttivita.LEZIONE, "Analisi",
+                FUTURO, ORE_9, ORE_11, FUTURO.plusWeeks(3));
+        archivio.setSalvataggioFallisce(true);
+
+        assertThrows(ArchivioException.class,
+                () -> dipartimento.cancellaOccorrenzeDa(occorrenze.get(1)));
+        assertEquals(4, dipartimento.getPrenotazioni().size());
     }
 }
