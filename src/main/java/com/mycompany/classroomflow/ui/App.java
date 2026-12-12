@@ -1,39 +1,58 @@
 package com.mycompany.classroomflow.ui;
 
+import com.mycompany.classroomflow.model.Dipartimento;
+import com.mycompany.classroomflow.model.eccezioni.ArchivioException;
+import com.mycompany.classroomflow.persistence.ArchivioFile;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.Clock;
 import javafx.application.Application;
-import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
+import javafx.application.Platform;
 import javafx.stage.Stage;
 
 /**
  * @brief Classe di avvio dell'applicazione Classroom Flow (UC0).
  *
- * Nella versione finale start crea l'ArchivioFile, carica il Dipartimento
- * con Dipartimento.carica, crea il Navigatore e mostra la Home Page (IU1).
+ * start crea l'ArchivioFile, carica il Dipartimento con
+ * Dipartimento.carica, crea il Navigatore e mostra la Home Page (IU1).
  * Se l'archivio è danneggiato o illeggibile mostra un messaggio d'errore
  * con il percorso del file e chiude l'applicazione con Platform.exit(),
  * senza modificare il file (NF5).
- *
- * Versione provvisoria: finché le classi del modello sono scheletri,
- * start mostra solo una finestra di prova, così il progetto compila e si
- * avvia.
  */
 public class App extends Application {
 
     /**
-     * @brief Avvia l'applicazione e mostra la finestra principale.
+     * Percorso del file dell'archivio: classroomflow.dat nella cartella
+     * dell'utente. Path rende il percorso indipendente dal sistema
+     * operativo (NF7).
+     */
+    private static final Path PERCORSO_ARCHIVIO =
+            Paths.get(System.getProperty("user.home"), "classroomflow.dat");
+
+    /**
+     * @brief Avvia l'applicazione (UC0).
      * @param[in] stage la finestra fornita da JavaFX
      * @pre stage != null
-     * @post La finestra è visibile.
+     * @post Se l'archivio è stato caricato è mostrata la Home Page;
+     *       altrimenti è stato mostrato il messaggio d'errore e
+     *       l'applicazione è chiusa.
      */
     @Override
     public void start(Stage stage) {
-        Label label = new Label("Classroom Flow");
-        Scene scene = new Scene(new StackPane(label), 640, 480);
-        stage.setTitle("Classroom Flow");
-        stage.setScene(scene);
-        stage.show();
+        try {
+            Dipartimento dipartimento = Dipartimento.carica(
+                    new ArchivioFile(PERCORSO_ARCHIVIO), Clock.systemDefaultZone());
+
+            stage.setMinWidth(800);
+            stage.setMinHeight(550);
+            Navigatore navigatore = new Navigatore(stage, dipartimento);
+            navigatore.mostraHome();
+        } catch (ArchivioException e) {
+            Messaggi.errore("Impossibile leggere l'archivio:\n" + PERCORSO_ARCHIVIO
+                    + "\n\n" + e.getMessage()
+                    + "\n\nIl file non è stato modificato. L'applicazione verrà chiusa.");
+            Platform.exit();
+        }
     }
 
     /**
@@ -41,6 +60,6 @@ public class App extends Application {
      * @param[in] args argomenti della riga di comando (non usati)
      */
     public static void main(String[] args) {
-        launch();
+        launch(args);
     }
 }

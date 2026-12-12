@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Home Page (IU1): nome del dipartimento e tre pulsanti verso le aree. -->
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.mycompany.classroomflow.ui.HomeController"
+      alignment="CENTER" spacing="12">
+    <padding>
+        <Insets top="40" right="40" bottom="40" left="40"/>
+    </padding>
+
+    <Label styleClass="titolo-home" wrapText="true" textAlignment="CENTER"
+           text="Dipartimento di Ingegneria dell'Informazione ed Elettrica e Matematica Applicata"/>
+    <Label styleClass="sottotitolo" text="Gestione aule, docenti e prenotazioni"/>
+
+    <HBox alignment="CENTER" spacing="24">
+        <VBox.margin>
+            <Insets top="36"/>
+        </VBox.margin>
+        <Button text="Aule" styleClass="pulsante-home" onAction="#apriAule"/>
+        <Button text="Docenti" styleClass="pulsante-home" onAction="#apriDocenti"/>
+        <Button text="Prenotazioni" styleClass="pulsante-home" onAction="#apriPrenotazioni"/>
+    </HBox>
+</VBox>
