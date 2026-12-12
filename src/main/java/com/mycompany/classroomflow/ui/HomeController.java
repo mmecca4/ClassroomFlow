@@ -10,33 +10,46 @@ import javafx.fxml.FXML;
  */
 public class HomeController {
 
+    private Navigatore navigatore;
+
+    /**
+     * @brief Riceve il Navigatore che mostra le altre schermate.
+     * @param[in] n navigatore dell'applicazione
+     * @pre n != null
+     * @post I pulsanti della Home Page usano n per cambiare schermata.
+     */
+    public void setNavigatore(Navigatore n) {
+        assert n != null : "precondizione violata";
+        this.navigatore = n;
+    }
+
     /**
      * @brief Apre la schermata delle aule (pulsante "Aule").
-     * @pre Nessuna.
+     * @pre setNavigatore è stato invocato.
      * @post È mostrata la schermata Aule (IU2).
      */
     @FXML
     private void apriAule() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        navigatore.mostraAule();
     }
 
     /**
      * @brief Apre la schermata dei docenti (pulsante "Docenti").
-     * @pre Nessuna.
+     * @pre setNavigatore è stato invocato.
      * @post È mostrata la schermata Docenti (IU3).
      */
     @FXML
     private void apriDocenti() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        navigatore.mostraDocenti();
     }
 
     /**
      * @brief Apre la schermata delle prenotazioni (pulsante "Prenotazioni").
-     * @pre Nessuna.
+     * @pre setNavigatore è stato invocato.
      * @post È mostrata la schermata Prenotazioni (IU4).
      */
     @FXML
     private void apriPrenotazioni() {
-        throw new UnsupportedOperationException("Non ancora implementato");
+        navigatore.mostraPrenotazioni();
     }
 }
