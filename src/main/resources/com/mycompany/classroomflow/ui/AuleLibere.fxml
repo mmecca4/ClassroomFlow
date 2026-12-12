@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Finestra Cerca aule libere (IU4.2): fascia oraria, capienza minima e risultati. -->
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.mycompany.classroomflow.ui.AuleLibereController"
+      spacing="12" prefWidth="760" prefHeight="480">
+    <padding>
+        <Insets top="16" right="16" bottom="16" left="16"/>
+    </padding>
+
+    <!-- Fascia oraria e capienza minima (UC11, passo 4) -->
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <Label text="Data"/>
+        <DatePicker fx:id="campoData" editable="false" prefWidth="140"/>
+        <Label text="Dalle"/>
+        <TextField fx:id="campoInizio" promptText="es. 9:00" prefWidth="70"/>
+        <Label text="alle"/>
+        <TextField fx:id="campoFine" promptText="es. 11:00" prefWidth="70"/>
+        <Label text="Capienza minima"/>
+        <TextField fx:id="campoCapienza" promptText="facoltativa" prefWidth="90"/>
+        <Button text="Cerca" styleClass="primario" defaultButton="true" onAction="#cerca"/>
+    </HBox>
+
+    <!-- Aule libere (UC11, passo 6) -->
+    <TableView fx:id="tabella" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colonnaCodice" text="Codice"/>
+            <TableColumn fx:id="colonnaNome" text="Nome"/>
+            <TableColumn fx:id="colonnaEdificio" text="Edificio"/>
+            <TableColumn fx:id="colonnaPiano" text="Piano"/>
+            <TableColumn fx:id="colonnaCapienza" text="Capienza"/>
+        </columns>
+        <columnResizePolicy>
+            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+        </columnResizePolicy>
+    </TableView>
+
+    <HBox alignment="CENTER_RIGHT">
+        <Button text="Chiudi" cancelButton="true" onAction="#chiudi"/>
+    </HBox>
+</VBox>
