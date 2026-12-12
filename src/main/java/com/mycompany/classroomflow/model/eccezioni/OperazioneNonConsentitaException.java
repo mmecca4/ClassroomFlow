@@ -18,7 +18,8 @@ public class OperazioneNonConsentitaException extends ClassroomFlowException {
 
     private static final long serialVersionUID = 1L;
 
-    private int numeroPrenotazioni;
+    /** Numero di prenotazioni future che impediscono l'operazione (>= 1). */
+    private final int numeroPrenotazioni;
 
     /**
      * @brief Crea l'eccezione con messaggio e numero di prenotazioni.

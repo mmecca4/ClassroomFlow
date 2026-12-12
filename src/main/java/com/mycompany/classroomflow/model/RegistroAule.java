@@ -84,6 +84,8 @@ public class RegistroAule {
      * @param[in] testo testo da cercare (corrispondenza parziale, senza distinguere maiuscole e minuscole)
      * @return lista non modificabile di aule, ordinata per codice; vuota se nessuna corrisponde
      * @pre  testo != null
+     * @note Un testo vuoto o composto solo da spazi restituisce tutte le aule,
+     *       perché la stringa vuota è contenuta in ogni nome.
      */
     public List<Aula> cercaPerNome(String testo) {
         String cercato = testo.trim().toLowerCase(Locale.ROOT);
@@ -117,7 +119,11 @@ public class RegistroAule {
                 .collect(Collectors.toUnmodifiableList());
     }
     
-    /** Chiave della mappa: codice senza spazi esterni, in maiuscolo (FI1.2). */
+    /**
+     * @brief Calcola la chiave della mappa.
+     * @param[in] codice codice dell'aula
+     * @return il codice senza spazi esterni, in maiuscolo (FI1.2)
+     */
     private static String chiave(String codice) {
         return codice.trim().toUpperCase(Locale.ROOT);
     }

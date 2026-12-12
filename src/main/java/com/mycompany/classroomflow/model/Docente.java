@@ -27,7 +27,7 @@ public class Docente implements Serializable, Comparable<Docente> {
 
     private static final long serialVersionUID = 1L;
 
-    private String email;
+    private final String email;
     private String nome;
     private String cognome;
 
@@ -36,10 +36,10 @@ public class Docente implements Serializable, Comparable<Docente> {
      * @param[in] email   email istituzionale, nel formato nome\@dominio
      * @param[in] nome    nome, non vuoto
      * @param[in] cognome cognome, non vuoto
-     * @throws DatiNonValidiException se l'email non è valida o nome/cognome sono vuoti
-     * @pre  email, nome e cognome non sono null
+     * @throws DatiNonValidiException se l'email non è valida o nome/cognome sono null o vuoti
+     * @pre  Nessuna (i valori sono validati dal costruttore)
      * @post gli attributi testuali contengono i valori senza spazi iniziali e finali
-     * @post l'email rispetta il formato nome@dominio
+     * @post l'email rispetta il formato nome\@dominio
      */
     public Docente(String email, String nome, String cognome) throws DatiNonValidiException {
         verificaEmail(email);
@@ -54,8 +54,8 @@ public class Docente implements Serializable, Comparable<Docente> {
      * @brief Modifica nome e cognome; l'email non è modificabile.
      * @param[in] nome    nuovo nome, non vuoto
      * @param[in] cognome nuovo cognome, non vuoto
-     * @throws DatiNonValidiException se nome o cognome sono vuoti
-     * @pre  nome e cognome non sono null
+     * @throws DatiNonValidiException se nome o cognome sono null o vuoti
+     * @pre  Nessuna (i valori sono validati dal metodo)
      * @post getNome() e getCognome() restituiscono i valori senza spazi iniziali e finali
      * @post getEmail() restituisce lo stesso valore di prima
      */
@@ -99,6 +99,13 @@ public class Docente implements Serializable, Comparable<Docente> {
      * @pre  altro != null
      * @post il risultato è 0 solo se i due docenti hanno cognome, nome ed email
      *       uguali (maiuscole e minuscole ignorate)
+     * @note L'ordine include cognome e nome, mentre equals confronta solo
+     *       l'email: due docenti con la stessa email ma nomi diversi possono
+     *       risultare uguali per equals e diversi per compareTo. Non usare
+     *       Docente come chiave di TreeSet/TreeMap se i nomi possono cambiare.
+     *       Per riassumere la differenza tra compareTo ed equals:
+     *       compareTo restituisce 0 solo per docenti con cognome, nome ed email uguali;
+     *       non vale il viceversa, perché equals confronta solo l'email.
      */
     @Override
     public int compareTo(Docente altro) {
@@ -151,14 +158,26 @@ public class Docente implements Serializable, Comparable<Docente> {
     }
     
     // helper privati
+    /**
+     * Formato nome\@dominio. ED1.1 non impone la presenza di un punto nel
+     * dominio, quindi sono accettati anche indirizzi come a\@b.
+     */
     private static final Pattern FORMATO_EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+");
 
-    /** Chiave di confronto: email in minuscolo, indipendente dalla lingua (ED1.1). */  
+    /**
+     * @brief Calcola la chiave di confronto del docente.
+     * @return l'email in minuscolo, indipendente dalla lingua (ED1.1)
+     */
     private String chiave() {
         return email.toLowerCase(Locale.ROOT);
     }
 
-    /** Rifiuta valori null o vuoti (solo spazi inclusi). */    
+    /**
+     * @brief Rifiuta i valori null o vuoti (solo spazi inclusi).
+     * @param[in] valore valore da verificare
+     * @param[in] campo nome del campo, usato nel messaggio d'errore
+     * @throws DatiNonValidiException se valore è null o composto solo da spazi
+     */
     private static void verificaTesto(String valore, String campo)
             throws DatiNonValidiException {
         if (valore == null || valore.isBlank()) {
@@ -166,7 +185,11 @@ public class Docente implements Serializable, Comparable<Docente> {
         }
     }
 
-    /** L'email deve avere il formato nome@dominio (ED1.1). */
+    /**
+     * @brief Verifica che l'email abbia il formato nome\@dominio (ED1.1).
+     * @param[in] email email da verificare
+     * @throws DatiNonValidiException se l'email è null, vuota o non valida
+     */
     private static void verificaEmail(String email) throws DatiNonValidiException {
         verificaTesto(email, "email");
         if (!FORMATO_EMAIL.matcher(email.trim()).matches()) {
@@ -174,7 +197,12 @@ public class Docente implements Serializable, Comparable<Docente> {
         }
     }
 
-    /** Controlli comuni a costruttore e modifica (ED1.2, ED1.3). */
+    /**
+     * @brief Esegue i controlli comuni a costruttore e modifica (ED1.2, ED1.3).
+     * @param[in] nome    nome del docente, non vuoto
+     * @param[in] cognome cognome del docente, non vuoto
+     * @throws DatiNonValidiException se nome o cognome sono null o vuoti
+     */
     private static void verificaNomi(String nome, String cognome)
             throws DatiNonValidiException {
         verificaTesto(nome, "nome");

@@ -24,13 +24,15 @@ import java.util.Locale;
  * - I valori testuali vengono salvati senza spazi iniziali e finali.
  * - I valori null o vuoti generano DatiNonValidiException.
  * - Il piano accetta qualsiasi valore intero, come previsto da ED2.4.
+ * 
+ * RegistroAule userà la stessa normalizzazione per la chiave, toUpperCase(Locale.ROOT).
  */
 
 public class Aula implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    private String codice;
+    private final String codice;
     private String nome;
     private String edificio;
     private int piano;
@@ -43,8 +45,9 @@ public class Aula implements Serializable {
      * @param[in] edificio edificio in cui si trova, non vuoto
      * @param[in] piano    piano (0 piano terra, valori negativi per i piani interrati)
      * @param[in] capienza numero di posti, maggiore di 0
-     * @throws DatiNonValidiException se un campo testuale è vuoto o capienza <= 0
-     * @pre  codice, nome ed edificio non sono null
+     * @throws DatiNonValidiException se un campo testuale è null o vuoto
+     *         (anche composto solo da spazi), oppure capienza <= 0
+     * @pre  nessuna (i valori sono validati dal costruttore)
      * @post gli attributi testuali contengono i valori senza spazi iniziali e finali
      * @post piano e capienza contengono i valori indicati
      */
@@ -66,9 +69,10 @@ public class Aula implements Serializable {
      * @param[in] edificio nuovo edificio, non vuoto
      * @param[in] piano    nuovo piano
      * @param[in] capienza nuova capienza, maggiore di 0
-     * @throws DatiNonValidiException se un campo testuale è vuoto o capienza <= 0
-     * @pre  nome ed edificio non sono null
-     * @post getNome(), getEdificio(), getPiano() e getCapienza() restituiscono i valori indicati
+     * @throws DatiNonValidiException se un campo testuale è nullo o vuoto, oppure capienza <= 0
+     * @pre  nessuna (i valori sono validati dal metodo)
+     * @post getNome() e getEdificio() restituiscono i valori senza spazi iniziali e finali
+     * @post getPiano() e getCapienza() restituiscono i valori indicati
      * @post getCodice() restituisce lo stesso valore di prima
      */
     public void modifica(String nome, String edificio, int piano, int capienza)
@@ -160,12 +164,20 @@ public class Aula implements Serializable {
     }
     
     // helper privati
-    /** Chiave di confronto: codice in maiuscolo, indipendente dalla lingua (ED2.1). */
+    /**
+     * @brief Calcola la chiave di confronto dell'aula.
+     * @return il codice in maiuscolo, indipendente dalla lingua (ED2.1)
+     */
     private String chiave() {
         return codice.toUpperCase(Locale.ROOT);
     }
 
-    /** Rifiuta valori null o vuoti (solo spazi inclusi). */
+    /**
+     * @brief Rifiuta i valori null o vuoti (solo spazi inclusi).
+     * @param[in] valore valore da verificare
+     * @param[in] campo nome del campo, usato nel messaggio d'errore
+     * @throws DatiNonValidiException se valore è null o composto solo da spazi
+     */
     private static void verificaTesto(String valore, String campo)
             throws DatiNonValidiException {
         if (valore == null || valore.isBlank()) {
@@ -173,7 +185,14 @@ public class Aula implements Serializable {
         }
     }
 
-    /** Controlli comuni a costruttore e modifica (ED2.2, ED2.3, ED2.5). */
+    /**
+     * @brief Esegue i controlli comuni a costruttore e modifica (ED2.2, ED2.3, ED2.5).
+     * @param[in] nome     nome dell'aula, non vuoto
+     * @param[in] edificio edificio dell'aula, non vuoto
+     * @param[in] capienza capienza dell'aula, maggiore di 0
+     * @throws DatiNonValidiException se nome o edificio sono null/vuoti
+     *         oppure capienza <= 0
+     */
     private static void verificaDati(String nome, String edificio, int capienza)
             throws DatiNonValidiException {
         verificaTesto(nome, "nome");

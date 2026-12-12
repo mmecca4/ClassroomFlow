@@ -73,7 +73,8 @@ public class RegistroDocenti {
 
     /**
      * @brief Restituisce tutti i docenti in ordine naturale.
-     * @return lista non modificabile, ordinata per cognome, poi nome (FI2.8)
+     * @return lista non modificabile, ordinata per cognome, poi nome, poi
+     *         email (FI2.8)
      */
     public List<Docente> tuttiOrdinati() {
         return docenti.values().stream()
@@ -83,14 +84,16 @@ public class RegistroDocenti {
 
     /**
      * @brief Cerca i docenti con il cognome indicato.
-     * @param[in] testo cognome da cercare (corrispondenza esatta, senza distinguere maiuscole e minuscole)
-     * @return lista non modificabile, nello stesso ordine di tuttiOrdinati() (FI2.9); vuota se nessuno corrisponde
+     *
+     * La ricerca è a corrispondenza esatta, senza distinguere maiuscole e
+     * minuscole, e usa lo stesso ordine di tuttiOrdinati() (FI2.9).
+     *
+     * @param[in] testo cognome da cercare
+     * @return lista non modificabile, nello stesso ordine di tuttiOrdinati();
+     *         vuota se nessuno corrisponde
      * @pre  testo != null
-     * 
-     * Le ricerche per cognome e per email sono a corrispondenza esatta,
-     * senza distinguere maiuscole e minuscole (FI2.9, FI2.10),
-     * e usano lo stesso ordine di tuttiOrdinati().
-     * 
+     * @note Una stringa vuota o composta solo da spazi non corrisponde ad
+     *       alcun cognome e restituisce una lista vuota.
      */
     public List<Docente> cercaPerCognome(String testo) {
         String cercato = testo.trim();
@@ -105,13 +108,18 @@ public class RegistroDocenti {
      * @param[in] email email da cercare (corrispondenza esatta, senza distinguere maiuscole e minuscole)
      * @return il docente trovato, oppure Optional vuoto (FI2.10)
      * @pre  email != null
+     * @note Una stringa vuota o composta solo da spazi restituisce Optional vuoto.
      */
     public Optional<Docente> cercaPerEmail(String email) {
         return Optional.ofNullable(docenti.get(chiave(email)));
     }
     
     // helper privato
-    /** Chiave della mappa: email senza spazi esterni, in minuscolo (FI2.2). */
+    /**
+     * @brief Calcola la chiave della mappa.
+     * @param[in] email email del docente
+     * @return l'email senza spazi esterni, in minuscolo (FI2.2)
+     */
     private static String chiave(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
