@@ -3,11 +3,13 @@ package com.mycompany.classroomflow.ui;
 import com.mycompany.classroomflow.model.Dipartimento;
 import com.mycompany.classroomflow.model.eccezioni.ArchivioException;
 import com.mycompany.classroomflow.persistence.ArchivioFile;
+import java.net.URL;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Clock;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 /**
@@ -45,6 +47,7 @@ public class App extends Application {
 
             stage.setMinWidth(800);
             stage.setMinHeight(550);
+            impostaIcona(stage);
             Navigatore navigatore = new Navigatore(stage, dipartimento);
             navigatore.mostraHome();
         } catch (ArchivioException e) {
@@ -52,6 +55,24 @@ public class App extends Application {
                     + "\n\n" + e.getMessage()
                     + "\n\nIl file non è stato modificato. L'applicazione verrà chiusa.");
             Platform.exit();
+        }
+    }
+
+    /**
+     * @brief Imposta l'icona della finestra principale.
+     *
+     * Usa lo stesso logo mostrato nella Home Page. Se la risorsa non è
+     * disponibile, la finestra mantiene l'icona predefinita di JavaFX.
+     *
+     * @param[in] stage finestra principale dell'applicazione
+     * @pre stage != null
+     * @post Se logo.png esiste, la finestra ha l'icona dell'applicazione.
+     */
+    private static void impostaIcona(Stage stage) {
+        URL risorsa = App.class.getResource("logo.png");
+        if (risorsa != null) {
+            stage.getIcons().add(
+                    new Image(risorsa.toExternalForm(), 128, 128, true, true));
         }
     }
 

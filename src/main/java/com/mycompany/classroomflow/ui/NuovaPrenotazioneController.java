@@ -11,8 +11,8 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
@@ -20,8 +20,10 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 
 /**
  * @brief Controller della finestra Nuova prenotazione (IU4.1).
@@ -29,7 +31,9 @@ import javafx.stage.Stage;
  * La casella "Ricorrenza settimanale" distingue i due casi d'uso: se non
  * è attiva la conferma esegue UC12, se è attiva compare la data di termine
  * e la conferma esegue UC13. Le sovrapposizioni (UC18) sono verificate dal
- * modello.
+ * modello. I menu Aula e Docente contengono gli oggetti del modello e
+ * mostrano un testo leggibile; per i docenti è sempre visibile l'email,
+ * così eventuali omonimi restano distinguibili.
  */
 public class NuovaPrenotazioneController {
 
@@ -41,20 +45,18 @@ public class NuovaPrenotazioneController {
     private static final DateTimeFormatter FORMATO_DATA =
             DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    /** Testo mostrato nel menu Aula quando nessuna voce è selezionata. */
+    private static final String SELEZIONA_AULA = "Seleziona un'aula";
+
+    /** Testo mostrato nel menu Docente quando nessuna voce è selezionata. */
+    private static final String SELEZIONA_DOCENTE = "Seleziona un docente";
+
     private Dipartimento dipartimento;
 
-    /*
-     * Come in PrenotazioniController: i menu mostrano testi leggibili, il
-     * modello vuole codici ed email. Alla posizione i di queste liste c'è
-     * il codice (o l'email) della voce i del menu.
-     */
-    private final List<String> codiciAule = new ArrayList<>();
-    private final List<String> emailDocenti = new ArrayList<>();
-
     @FXML
-    private ComboBox<String> campoAula;
+    private ComboBox<Aula> campoAula;
     @FXML
-    private ComboBox<String> campoDocente;
+    private ComboBox<Docente> campoDocente;
     @FXML
     private ComboBox<TipoAttivita> campoTipo;
     @FXML
@@ -79,14 +81,19 @@ public class NuovaPrenotazioneController {
      * dell'FXML.
      *
      * @pre I campi dell'FXML sono stati collegati dall'FXMLLoader.
-     * @post Il menu dei tipi contiene i quattro tipi di attività, la data
-     *       proposta è oggi e la data di termine è visibile solo se la
-     *       casella "Ricorrenza settimanale" è attiva.
+     * @post Il menu dei tipi contiene i quattro tipi di attività, i menu di
+     *       aule e docenti mostrano testi leggibili (con l'email del
+     *       docente), sono inizialmente senza selezione e mostrano i testi
+     *       segnaposto; la data proposta è oggi e la data di termine è
+     *       visibile solo se la casella "Ricorrenza settimanale" è attiva.
      */
     @FXML
     private void initialize() {
         campoTipo.getItems().setAll(TipoAttivita.values());
         campoData.setValue(LocalDate.now());
+
+        configuraMenuAule();
+        configuraMenuDocenti();
 
         // La data di termine compare solo per le prenotazioni ricorrenti
         // (IU4.1). "managed" toglie anche lo spazio occupato dal campo.
@@ -97,27 +104,82 @@ public class NuovaPrenotazioneController {
     }
 
     /**
+     * @brief Configura il menu delle aule.
+     *
+     * Imposta il testo leggibile delle voci (codice, nome e capienza), la
+     * cella usata dal menu, il testo segnaposto mostrato quando nessuna
+     * aula è selezionata e il messaggio mostrato quando non ci sono aule.
+     *
+     * @pre I campi dell'FXML sono stati collegati dall'FXMLLoader.
+     * @post Il menu Aula mostra il testo prodotto da descriviAula.
+     */
+    private void configuraMenuAule() {
+        campoAula.setConverter(new ConvertitoreAula());
+        campoAula.setCellFactory(lista ->
+                new CellaMenu<Aula>(NuovaPrenotazioneController::descriviAula));
+        campoAula.setButtonCell(
+                new CellaMenu<Aula>(NuovaPrenotazioneController::descriviAula,
+                        SELEZIONA_AULA));
+        campoAula.setPromptText(SELEZIONA_AULA);
+        campoAula.setPlaceholder(new Label("Nessuna aula disponibile"));
+    }
+
+    /**
+     * @brief Configura il menu dei docenti.
+     *
+     * Imposta il testo leggibile delle voci (nome, cognome ed email), la
+     * cella usata dal menu, il testo segnaposto mostrato quando nessun
+     * docente è selezionato e il messaggio mostrato quando non ci sono
+     * docenti. L'email distingue gli eventuali omonimi (IU4.1).
+     *
+     * @pre I campi dell'FXML sono stati collegati dall'FXMLLoader.
+     * @post Il menu Docente mostra il testo prodotto da descriviDocente.
+     */
+    private void configuraMenuDocenti() {
+        campoDocente.setConverter(new ConvertitoreDocente());
+        campoDocente.setCellFactory(lista ->
+                new CellaMenu<Docente>(NuovaPrenotazioneController::descriviDocente));
+        campoDocente.setButtonCell(
+                new CellaMenu<Docente>(NuovaPrenotazioneController::descriviDocente,
+                        SELEZIONA_DOCENTE));
+        campoDocente.setPromptText(SELEZIONA_DOCENTE);
+        campoDocente.setPlaceholder(new Label("Nessun docente disponibile"));
+    }
+
+    /**
      * @brief Riceve il Dipartimento da PrenotazioniController.
      *
-     * Riempie i menu a tendina delle aule e dei docenti.
+     * Riempie i menu a tendina con gli oggetti Aula e Docente, senza
+     * selezionare alcuna voce: la scelta è sempre esplicita dell'Operatore.
      *
      * @param[in] d modello dell'applicazione
      * @pre d != null
-     * @post Il controller usa d per tutte le operazioni.
+     * @post Il controller usa d per tutte le operazioni; i menu contengono
+     *       le aule e i docenti attuali e non hanno alcuna voce selezionata.
      */
     public void setDipartimento(Dipartimento d) {
         assert d != null : "precondizione violata";
         this.dipartimento = d;
 
-        for (Aula a : d.getAule()) {
-            campoAula.getItems().add(a.getCodice() + " - " + a.getNome()
-                    + " (" + a.getCapienza() + " posti)");
-            codiciAule.add(a.getCodice());
-        }
-        for (Docente doc : d.getDocentiOrdinati()) {
-            campoDocente.getItems().add(doc.getCognome() + " " + doc.getNome());
-            emailDocenti.add(doc.getEmail());
-        }
+        campoAula.getItems().setAll(d.getAule());
+        campoDocente.getItems().setAll(d.getDocentiOrdinati());
+        azzeraSelezioni();
+    }
+
+    /**
+     * @brief Azzera la selezione dei menu Aula e Docente.
+     *
+     * Il form parte sempre senza aula e senza docente scelti: la scelta è
+     * esplicita dell'Operatore. Se i registri sono vuoti, i menu mostrano
+     * il segnaposto configurato in initialize.
+     *
+     * @pre setDipartimento è stato invocato.
+     * @post I menu Aula e Docente non hanno alcuna voce selezionata e
+     *       mostrano il proprio testo segnaposto.
+     */
+    private void azzeraSelezioni() {
+        campoAula.getSelectionModel().clearSelection();
+        campoDocente.getSelectionModel().clearSelection();
     }
 
     /**
@@ -136,18 +198,18 @@ public class NuovaPrenotazioneController {
     private void conferma() {
         // 1. Controlli sui campi che il modello non può fare: campi non
         //    scelti e ore scritte in un formato non valido (IU5.1).
-        int indiceAula = campoAula.getSelectionModel().getSelectedIndex();
-        int indiceDocente = campoDocente.getSelectionModel().getSelectedIndex();
+        Aula aula = campoAula.getValue();
+        Docente docente = campoDocente.getValue();
         TipoAttivita tipo = campoTipo.getValue();
         LocalDate data = campoData.getValue();
         boolean ricorrente = casellaRicorrente.isSelected();
         LocalDate termine = campoTermine.getValue();
 
-        if (indiceAula < 0) {
+        if (aula == null) {
             Messaggi.errore("Aula: seleziona un'aula dall'elenco.");
             return;
         }
-        if (indiceDocente < 0) {
+        if (docente == null) {
             Messaggi.errore("Docente: seleziona un docente dall'elenco.");
             return;
         }
@@ -172,8 +234,8 @@ public class NuovaPrenotazioneController {
             return;
         }
 
-        String codiceAula = codiciAule.get(indiceAula);
-        String emailDocente = emailDocenti.get(indiceDocente);
+        String codiceAula = aula.getCodice();
+        String emailDocente = docente.getEmail();
         String denominazione = campoDenominazione.getText();
 
         // 2. Inserimento: gli altri controlli (denominazione vuota, fine
@@ -278,5 +340,133 @@ public class NuovaPrenotazioneController {
     private void chiudi() {
         Stage finestra = (Stage) campoAula.getScene().getWindow();
         finestra.close();
+    }
+
+    /**
+     * @brief Testo dell'aula mostrato nel menu a tendina.
+     * @param[in] aula aula da descrivere
+     * @return codice, nome e capienza dell'aula
+     */
+    private static String descriviAula(Aula aula) {
+        return aula.getCodice() + " - " + aula.getNome()
+                + " (" + aula.getCapienza() + " posti)";
+    }
+
+    /**
+     * @brief Testo del docente mostrato nel menu a tendina.
+     *
+     * L'email è sempre visibile per distinguere eventuali omonimi (IU4.1).
+     *
+     * @param[in] docente docente da descrivere
+     * @return nome, cognome ed email del docente
+     */
+    private static String descriviDocente(Docente docente) {
+        return docente.getNome() + " " + docente.getCognome()
+                + " (" + docente.getEmail() + ")";
+    }
+
+    /**
+     * @brief Converte un'aula nel testo mostrato dal menu a tendina.
+     */
+    private static final class ConvertitoreAula extends StringConverter<Aula> {
+
+        /**
+         * @brief Restituisce il testo da mostrare per l'aula.
+         * @param[in] aula aula da convertire, oppure null
+         * @return il testo dell'aula, oppure la stringa vuota se è null
+         */
+        @Override
+        public String toString(Aula aula) {
+            return aula == null ? "" : descriviAula(aula);
+        }
+
+        /**
+         * @brief Conversione non usata: il menu non è modificabile.
+         * @param[in] testo testo eventualmente scritto dall'Operatore
+         * @return sempre null
+         */
+        @Override
+        public Aula fromString(String testo) {
+            return null;
+        }
+    }
+
+    /**
+     * @brief Converte un docente nel testo mostrato dal menu a tendina.
+     */
+    private static final class ConvertitoreDocente extends StringConverter<Docente> {
+
+        /**
+         * @brief Restituisce il testo da mostrare per il docente.
+         * @param[in] docente docente da convertire, oppure null
+         * @return il testo del docente, oppure la stringa vuota se è null
+         */
+        @Override
+        public String toString(Docente docente) {
+            return docente == null ? "" : descriviDocente(docente);
+        }
+
+        /**
+         * @brief Conversione non usata: il menu non è modificabile.
+         * @param[in] testo testo eventualmente scritto dall'Operatore
+         * @return sempre null
+         */
+        @Override
+        public Docente fromString(String testo) {
+            return null;
+        }
+    }
+
+    /**
+     * @brief Cella di un menu a tendina con testo descrittivo.
+     * @param <T> tipo dell'elemento mostrato
+     */
+    private static final class CellaMenu<T> extends ListCell<T> {
+
+        /**
+         * @brief Funzione che produce il testo da mostrare per un elemento.
+         */
+        private final Function<T, String> descrizione;
+
+        /**
+         * @brief Testo mostrato quando la cella è vuota, oppure null.
+         */
+        private final String segnaposto;
+
+        /**
+         * @brief Crea una cella che mostra il testo prodotto da una funzione.
+         * @param[in] descrizione funzione che produce il testo dell'elemento
+         * @pre descrizione != null
+         */
+        private CellaMenu(Function<T, String> descrizione) {
+            this(descrizione, null);
+        }
+
+        /**
+         * @brief Crea una cella con un testo mostrato quando è vuota.
+         *
+         * Il segnaposto serve al pulsante del menu a tendina, così resta
+         * chiaro cosa scegliere prima della selezione.
+         *
+         * @param[in] descrizione funzione che produce il testo dell'elemento
+         * @param[in] segnaposto testo mostrato quando non c'è selezione
+         * @pre descrizione != null
+         */
+        private CellaMenu(Function<T, String> descrizione, String segnaposto) {
+            this.descrizione = descrizione;
+            this.segnaposto = segnaposto;
+        }
+
+        /**
+         * @brief Aggiorna il testo della cella con l'elemento corrente.
+         * @param[in] elemento elemento da mostrare, oppure null
+         * @param[in] vuoto true se la cella non contiene elementi
+         */
+        @Override
+        protected void updateItem(T elemento, boolean vuoto) {
+            super.updateItem(elemento, vuoto);
+            setText(vuoto || elemento == null
+                    ? segnaposto : descrizione.apply(elemento));
+        }
     }
 }

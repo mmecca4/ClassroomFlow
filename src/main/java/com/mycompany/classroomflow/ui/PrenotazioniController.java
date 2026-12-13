@@ -125,6 +125,10 @@ public class PrenotazioniController {
 
     /**
      * @brief Apre la finestra Nuova prenotazione (UC12, UC13).
+     *
+     * Il form parte senza aula e senza docente preselezionati: la scelta è
+     * sempre esplicita dell'Operatore.
+     *
      * @pre setDipartimento è stato invocato.
      * @post Se l'inserimento riesce la tabella è aggiornata.
      */

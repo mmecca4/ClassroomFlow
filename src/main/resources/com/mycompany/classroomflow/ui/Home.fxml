@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Home Page (IU1): nome del dipartimento e tre pulsanti verso le aree. -->
+<!-- Home Page (IU1): logo, nome del dipartimento e tre pulsanti verso le aree. -->
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Rectangle?>
 
 <VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.mycompany.classroomflow.ui.HomeController"
@@ -14,6 +16,17 @@
     <padding>
         <Insets top="40" right="40" bottom="40" left="40"/>
     </padding>
+
+    <ImageView fx:id="logo" fitWidth="180" fitHeight="120"
+               preserveRatio="true" smooth="true">
+        <!-- Angoli arrotondati: il logo ha sfondo scuro e così sembra una card -->
+        <clip>
+            <Rectangle arcWidth="18" arcHeight="18" width="180" height="120"/>
+        </clip>
+        <VBox.margin>
+            <Insets bottom="8"/>
+        </VBox.margin>
+    </ImageView>
 
     <Label styleClass="titolo-home" wrapText="true" textAlignment="CENTER"
            text="Dipartimento di Ingegneria dell'Informazione ed Elettrica e Matematica Applicata"/>
