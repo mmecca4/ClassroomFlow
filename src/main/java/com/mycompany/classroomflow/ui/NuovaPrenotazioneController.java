@@ -185,9 +185,9 @@ public class NuovaPrenotazioneController {
     /**
      * @brief Inserisce la prenotazione con i dati inseriti (UC12 o UC13).
      *
-     * Invoca Dipartimento.prenotaSingola oppure, se la ricorrenza è attiva,
-     * Dipartimento.prenotaRicorrente. Sono ammesse anche date passate
-     * (FI3.6).
+     * Controlla i campi che il modello non può verificare (sceltaMancante
+     * e leggiOra), poi lascia a inserisci la chiamata al modello. Sono
+     * ammesse anche date passate (FI3.6).
      *
      * @pre setDipartimento è stato invocato.
      * @post Se l'inserimento riesce la finestra si chiude; altrimenti resta
@@ -196,33 +196,11 @@ public class NuovaPrenotazioneController {
      */
     @FXML
     private void conferma() {
-        // 1. Controlli sui campi che il modello non può fare: campi non
-        //    scelti e ore scritte in un formato non valido (IU5.1).
-        Aula aula = campoAula.getValue();
-        Docente docente = campoDocente.getValue();
-        TipoAttivita tipo = campoTipo.getValue();
-        LocalDate data = campoData.getValue();
-        boolean ricorrente = casellaRicorrente.isSelected();
-        LocalDate termine = campoTermine.getValue();
-
-        if (aula == null) {
-            Messaggi.errore("Aula: seleziona un'aula dall'elenco.");
-            return;
-        }
-        if (docente == null) {
-            Messaggi.errore("Docente: seleziona un docente dall'elenco.");
-            return;
-        }
-        if (tipo == null) {
-            Messaggi.errore("Tipo di attività: seleziona un tipo dall'elenco.");
-            return;
-        }
-        if (data == null) {
-            Messaggi.errore("Data: scegli la data della prenotazione.");
-            return;
-        }
-        if (ricorrente && termine == null) {
-            Messaggi.errore("Data di termine: scegli la data dell'ultima occorrenza.");
+        // 1. Controlli che il modello non può fare: campi non scelti e ore
+        //    scritte in un formato non valido (IU5.1).
+        String sceltaMancante = sceltaMancante();
+        if (sceltaMancante != null) {
+            Messaggi.errore(sceltaMancante);
             return;
         }
         LocalTime inizio = leggiOra(campoInizio, "Ora di inizio");
@@ -234,26 +212,13 @@ public class NuovaPrenotazioneController {
             return;
         }
 
-        String codiceAula = aula.getCodice();
-        String emailDocente = docente.getEmail();
-        String denominazione = campoDenominazione.getText();
-
         // 2. Inserimento: gli altri controlli (denominazione vuota, fine
         //    non successiva all'inizio, sovrapposizioni) li fa il modello.
         try {
-            if (ricorrente) {
-                List<Prenotazione> occorrenze = dipartimento.prenotaRicorrente(
-                        codiceAula, emailDocente, tipo, denominazione,
-                        data, inizio, fine, termine);
-                informa("Prenotazione ricorrente inserita: "
-                        + occorrenze.size() + " occorrenze.");
-            } else {
-                dipartimento.prenotaSingola(codiceAula, emailDocente, tipo,
-                        denominazione, data, inizio, fine);
-            }
+            inserisci(inizio, fine);
             chiudi();
         } catch (SovrapposizioneException e) {
-            Messaggi.errore(descriviConflitto(e, ricorrente));
+            Messaggi.errore(descriviConflitto(e, casellaRicorrente.isSelected()));
         } catch (ClassroomFlowException e) {
             // DatiNonValidiException, ElementoNonTrovatoException o
             // ArchivioException: il messaggio indica già il problema.
@@ -274,6 +239,70 @@ public class NuovaPrenotazioneController {
     // ------------------------------------------------------------------
     // Metodi di supporto privati
     // ------------------------------------------------------------------
+
+    /**
+     * @brief Cerca il primo campo obbligatorio che non è stato scelto.
+     *
+     * I campi sono controllati nell'ordine in cui compaiono nella finestra;
+     * la data di termine è obbligatoria solo se la ricorrenza è attiva.
+     *
+     * @return il messaggio d'errore per il primo campo mancante (IU5.1),
+     *         oppure null se aula, docente, tipo, data e, per una serie,
+     *         data di termine sono stati scelti
+     */
+    private String sceltaMancante() {
+        if (campoAula.getValue() == null) {
+            return "Aula: seleziona un'aula dall'elenco.";
+        }
+        if (campoDocente.getValue() == null) {
+            return "Docente: seleziona un docente dall'elenco.";
+        }
+        if (campoTipo.getValue() == null) {
+            return "Tipo di attività: seleziona un tipo dall'elenco.";
+        }
+        if (campoData.getValue() == null) {
+            return "Data: scegli la data della prenotazione.";
+        }
+        if (casellaRicorrente.isSelected() && campoTermine.getValue() == null) {
+            return "Data di termine: scegli la data dell'ultima occorrenza.";
+        }
+        return null;
+    }
+
+    /**
+     * @brief Inserisce nel modello la prenotazione descritta dai campi.
+     *
+     * Invoca Dipartimento.prenotaSingola oppure, se la ricorrenza è attiva,
+     * Dipartimento.prenotaRicorrente; dopo una serie informa l'Operatore
+     * del numero di occorrenze inserite.
+     *
+     * @param[in] inizio ora di inizio già letta dal campo
+     * @param[in] fine ora di fine già letta dal campo
+     * @pre sceltaMancante() restituisce null; inizio != null, fine != null
+     * @post Se non viene sollevata un'eccezione la prenotazione (o la serie)
+     *       è nell'archivio.
+     * @throws ClassroomFlowException se il modello rifiuta l'inserimento
+     *         (dati non validi, sovrapposizione, salvataggio non riuscito)
+     */
+    private void inserisci(LocalTime inizio, LocalTime fine)
+            throws ClassroomFlowException {
+        String codiceAula = campoAula.getValue().getCodice();
+        String emailDocente = campoDocente.getValue().getEmail();
+        TipoAttivita tipo = campoTipo.getValue();
+        String denominazione = campoDenominazione.getText();
+        LocalDate data = campoData.getValue();
+
+        if (casellaRicorrente.isSelected()) {
+            List<Prenotazione> occorrenze = dipartimento.prenotaRicorrente(
+                    codiceAula, emailDocente, tipo, denominazione,
+                    data, inizio, fine, campoTermine.getValue());
+            informa("Prenotazione ricorrente inserita: "
+                    + occorrenze.size() + " occorrenze.");
+        } else {
+            dipartimento.prenotaSingola(codiceAula, emailDocente, tipo,
+                    denominazione, data, inizio, fine);
+        }
+    }
 
     /**
      * @brief Legge un'ora scritta in un campo di testo.
