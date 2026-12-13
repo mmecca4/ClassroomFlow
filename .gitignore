@@ -32,3 +32,4 @@ nbdist/
 
 # File di backup
 *.backup
+/nbproject/
