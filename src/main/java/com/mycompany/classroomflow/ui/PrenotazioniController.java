@@ -10,6 +10,7 @@ import java.net.URL;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -38,7 +39,10 @@ public class PrenotazioniController {
     private static final DateTimeFormatter FORMATO_DATA =
             DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    /** Prima voce dei due menu a tendina: disattiva il filtro. */
+    /**
+     * Prima voce dei due menu a tendina: disattiva il filtro. È anche il
+     * testo segnaposto mostrato quando il filtro non è attivo.
+     */
     private static final String TUTTE_LE_AULE = "Tutte le aule";
     private static final String TUTTI_I_DOCENTI = "Tutti i docenti";
     private static final String NESSUNA_PRESENTE = "Nessuna prenotazione presente";
@@ -118,6 +122,13 @@ public class PrenotazioniController {
         // L'ordine è sempre per data e ora (FI3.11): il clic sulle intestazioni
         // non riordina, perché le colonne contengono testo (es. le date).
         tabella.getColumns().forEach(colonna -> colonna.setSortable(false));
+
+        // Senza filtro il menu resta vuoto e mostra il segnaposto, come i
+        // menu di Nuova prenotazione: si può scrivere subito per cercare.
+        filtroAula.setPromptText(TUTTE_LE_AULE);
+        filtroDocente.setPromptText(TUTTI_I_DOCENTI);
+        svuotaSeSceltaPrimaVoce(filtroAula, TUTTE_LE_AULE);
+        svuotaSeSceltaPrimaVoce(filtroDocente, TUTTI_I_DOCENTI);
     }
 
     /**
@@ -240,8 +251,8 @@ public class PrenotazioniController {
      * finestra Nuova prenotazione (NuovaPrenotazioneController.rendiCercabile);
      * un testo che non corrisponde a nessuna voce disattiva il filtro.
      *
-     * @post Ogni menu ha come prima voce quella che disattiva il filtro,
-     *       ed è selezionata.
+     * @post Ogni menu ha come prima voce quella che disattiva il filtro;
+     *       nessun filtro è attivo e i menu mostrano il segnaposto.
      */
     private void riempiFiltri() {
         vociAule.clear();
@@ -263,11 +274,29 @@ public class PrenotazioniController {
         }
 
         NuovaPrenotazioneController.rendiCercabile(
-                filtroAula, vociAule, voce -> voce, TUTTE_LE_AULE);
+                filtroAula, vociAule, voce -> voce);
         NuovaPrenotazioneController.rendiCercabile(
-                filtroDocente, vociDocenti, voce -> voce, TUTTI_I_DOCENTI);
-        filtroAula.setValue(TUTTE_LE_AULE);
-        filtroDocente.setValue(TUTTI_I_DOCENTI);
+                filtroDocente, vociDocenti, voce -> voce);
+        filtroAula.setValue(null);
+        filtroDocente.setValue(null);
+    }
+
+    /**
+     * @brief Svuota il menu quando viene scelta la voce che disattiva il filtro.
+     *
+     * Il filtro resta disattivato e il menu torna a mostrare il segnaposto,
+     * con la casella vuota pronta per una nuova ricerca.
+     *
+     * @param[in] menu menu a tendina di un filtro
+     * @param[in] primaVoce voce che disattiva il filtro
+     * @post Scegliendo primaVoce il menu non ha alcuna voce scelta.
+     */
+    private static void svuotaSeSceltaPrimaVoce(ComboBox<String> menu, String primaVoce) {
+        menu.valueProperty().addListener((osservato, prima, dopo) -> {
+            if (primaVoce.equals(dopo)) {
+                Platform.runLater(() -> menu.setValue(null));
+            }
+        });
     }
 
     /**

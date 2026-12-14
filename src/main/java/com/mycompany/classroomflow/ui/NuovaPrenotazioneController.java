@@ -163,9 +163,9 @@ public class NuovaPrenotazioneController {
         this.dipartimento = d;
 
         rendiCercabile(campoAula, d.getAule(),
-                NuovaPrenotazioneController::descriviAula, null);
+                NuovaPrenotazioneController::descriviAula);
         rendiCercabile(campoDocente, d.getDocentiOrdinati(),
-                NuovaPrenotazioneController::descriviDocente, null);
+                NuovaPrenotazioneController::descriviDocente);
         azzeraSelezioni();
     }
 
@@ -175,10 +175,12 @@ public class NuovaPrenotazioneController {
      * Il menu diventa scrivibile: mentre l'Operatore scrive, l'elenco mostra
      * solo le voci che contengono il testo scritto, senza distinguere
      * maiuscole e minuscole (ad esempio "ma" mostra Marano, Matta,
-     * Mazzocca...). La voce si sceglie dall'elenco; se il testo scritto
-     * corrisponde a una sola voce, questa viene scelta anche premendo Invio
-     * o passando a un altro campo. Un testo che non corrisponde a nessuna
-     * voce lascia il menu sulla voce predefinita.
+     * Mazzocca...). Entrando nel menu il testo già presente viene
+     * selezionato, così si può scrivere subito senza cancellarlo a mano.
+     * La voce si sceglie dall'elenco; se il testo scritto corrisponde a
+     * una sola voce, questa viene scelta anche premendo Invio o passando a
+     * un altro campo. Un testo che non corrisponde a nessuna voce viene
+     * cancellato e il menu resta senza voce scelta, con il suo segnaposto.
      *
      * È usato anche da PrenotazioniController per i filtri della schermata
      * Prenotazioni, così il comportamento è scritto una sola volta.
@@ -187,14 +189,12 @@ public class NuovaPrenotazioneController {
      * @param[in] menu menu da configurare
      * @param[in] voci tutte le voci, nell'ordine in cui mostrarle
      * @param[in] testo funzione che produce il testo mostrato per una voce
-     * @param[in] predefinito voce scelta quando il testo scritto non
-     *            corrisponde a nessuna voce, oppure null (nessuna voce)
      * @pre menu, voci e testo non sono null
      * @post Il menu contiene tutte le voci, mostrate con il testo prodotto
      *       da testo, e filtra l'elenco mentre l'Operatore scrive.
      */
     static <T> void rendiCercabile(ComboBox<T> menu, List<T> voci,
-                                   Function<T, String> testo, T predefinito) {
+                                   Function<T, String> testo) {
         assert menu != null && voci != null && testo != null : "precondizione violata";
 
         FilteredList<T> visibili = new FilteredList<>(
@@ -209,7 +209,7 @@ public class NuovaPrenotazioneController {
 
             @Override
             public T fromString(String scritto) {
-                return vocePerTesto(voci, testo, scritto, predefinito);
+                return vocePerTesto(voci, testo, scritto);
             }
         });
 
@@ -240,15 +240,48 @@ public class NuovaPrenotazioneController {
             }
         });
 
+        // Entrando nel menu il testo presente viene selezionato: scrivendo
+        // lo si sostituisce. Passando a un altro campo, un testo che non
+        // corrisponde a nessuna voce viene cancellato; se invece si passa a
+        // un'altra applicazione il testo resta com'è.
+        editor.focusedProperty().addListener((osservato, prima, aFuoco) -> {
+            if (aFuoco) {
+                Platform.runLater(editor::selectAll);
+            } else if (editor.getScene() != null
+                    && editor.getScene().getWindow().isFocused()) {
+                Platform.runLater(() -> cancellaTestoSenzaVoce(menu, cambioInterno));
+            }
+        });
+
         // Invio conferma la voce scritta, senza attivare il pulsante
         // predefinito della finestra.
         editor.addEventFilter(KeyEvent.KEY_PRESSED, evento -> {
             if (evento.getCode() == KeyCode.ENTER) {
                 menu.commitValue();
                 menu.hide();
+                cancellaTestoSenzaVoce(menu, cambioInterno);
                 evento.consume();
             }
         });
+    }
+
+    /**
+     * @brief Cancella il testo scritto se non corrisponde a nessuna voce.
+     *
+     * Così il menu non mostra un testo che non è stato scelto, ma il suo
+     * segnaposto (ad esempio "Seleziona un docente" o "Tutti i docenti").
+     *
+     * @param <T> tipo delle voci del menu
+     * @param[in] menu menu da controllare
+     * @param[in] cambioInterno segnala che il testo è cambiato dal codice
+     */
+    private static <T> void cancellaTestoSenzaVoce(ComboBox<T> menu,
+                                                   boolean[] cambioInterno) {
+        if (menu.getValue() == null && !menu.getEditor().getText().isEmpty()) {
+            cambioInterno[0] = true;
+            menu.getEditor().setText("");
+            cambioInterno[0] = false;
+        }
     }
 
     /**
@@ -277,6 +310,10 @@ public class NuovaPrenotazioneController {
             cambioInterno[0] = false;
         }
         String cercato = scritto.strip().toLowerCase(Locale.ROOT);
+        if (cercato.isEmpty()) {
+            visibili.setPredicate(null);    // campo vuoto: tutte le voci
+            return;
+        }
         visibili.setPredicate(voce ->
                 testo.apply(voce).toLowerCase(Locale.ROOT).contains(cercato));
         if (!menu.isShowing()) {
@@ -294,13 +331,12 @@ public class NuovaPrenotazioneController {
      * @param[in] voci tutte le voci del menu
      * @param[in] testo funzione che produce il testo mostrato per una voce
      * @param[in] scritto testo scritto dall'Operatore, anche null
-     * @param[in] predefinito voce restituita se nessuna voce corrisponde
-     * @return la voce corrispondente, altrimenti predefinito
+     * @return la voce corrispondente, altrimenti null
      */
     private static <T> T vocePerTesto(List<T> voci, Function<T, String> testo,
-                                      String scritto, T predefinito) {
+                                      String scritto) {
         if (scritto == null || scritto.isBlank()) {
-            return predefinito;
+            return null;
         }
         String cercato = scritto.strip().toLowerCase(Locale.ROOT);
         T unica = null;
@@ -315,7 +351,7 @@ public class NuovaPrenotazioneController {
                 trovate++;
             }
         }
-        return trovate == 1 ? unica : predefinito;
+        return trovate == 1 ? unica : null;
     }
 
     /**
