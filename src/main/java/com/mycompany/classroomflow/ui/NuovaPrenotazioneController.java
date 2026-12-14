@@ -94,6 +94,9 @@ public class NuovaPrenotazioneController {
     @FXML
     private void initialize() {
         campoTipo.getItems().setAll(TipoAttivita.values());
+        // Date scelte dal calendario o scritte da tastiera (vedi CampoData).
+        CampoData.configura(campoData);
+        CampoData.configura(campoTermine);
         campoData.setValue(LocalDate.now());
 
         configuraMenuAule();
@@ -200,8 +203,15 @@ public class NuovaPrenotazioneController {
      */
     @FXML
     private void conferma() {
-        // 1. Controlli che il modello non può fare: campi non scelti e ore
-        //    scritte in un formato non valido (IU5.1).
+        // 1. Controlli che il modello non può fare: date e ore scritte in
+        //    un formato non valido e campi non scelti (IU5.1).
+        if (!CampoData.confermaTesto(campoData, "Data")) {
+            return;
+        }
+        if (casellaRicorrente.isSelected()
+                && !CampoData.confermaTesto(campoTermine, "Data di termine")) {
+            return;
+        }
         String sceltaMancante = sceltaMancante();
         if (sceltaMancante != null) {
             Messaggi.errore(sceltaMancante);
@@ -265,10 +275,10 @@ public class NuovaPrenotazioneController {
             return "Tipo di attività: seleziona un tipo dall'elenco.";
         }
         if (campoData.getValue() == null) {
-            return "Data: scegli la data della prenotazione.";
+            return "Data: scegli la data dal calendario o scrivila, ad esempio 9/2/26.";
         }
         if (casellaRicorrente.isSelected() && campoTermine.getValue() == null) {
-            return "Data di termine: scegli la data dell'ultima occorrenza.";
+            return "Data di termine: scegli o scrivi la data dell'ultima occorrenza.";
         }
         return null;
     }
