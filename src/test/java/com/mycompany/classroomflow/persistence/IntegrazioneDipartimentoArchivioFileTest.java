@@ -24,6 +24,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * A differenza di DipartimentoTest, qui Dipartimento salva su un file vero
  * (in una cartella temporanea): si verifica che le due classi, insieme,
  * conservino i dati tra un avvio e l'altro dell'applicazione (FI4, NF4, NF5).
+ *
+ * Casi di test ITC1.1–ITC1.6, descritti secondo il modello
+ * della lezione 18 (Test items, Input, Oracle).
  */
 public class IntegrazioneDipartimentoArchivioFileTest {
 
@@ -77,8 +80,20 @@ public class IntegrazioneDipartimentoArchivioFileTest {
         return Dipartimento.carica(new ArchivioFile(file), orologio);
     }
 
-    /** UTC7.1: primo avvio senza file: dipartimento vuoto e nessun file
-     *  creato finche' non si modifica qualcosa (FI4.2). */
+    /**
+     * @brief ITC1.1 Test Dipartimento e ArchivioFile – primo avvio senza file.
+     *
+     * Primo avvio senza file: dipartimento vuoto e nessun file
+     * creato finche' non si modifica qualcosa (FI4.2).
+     *
+     * @par Test items
+     * class Dipartimento, carica; class ArchivioFile, carica, salva; Dipartimento, getAule, aggiungiAula
+     * @par Input
+     * - orologio fermo al 01/12/2026 10:00; ogni avvia() crea un Dipartimento da classroomflow.dat in una cartella temporanea
+     * - avvia(); poi aggiungiAula("A1", "Aula Magna", "Edificio E", 0, 50)
+     * @par Oracle
+     * dopo l'avvio nessuna aula e nessun file; dopo l'aggiunta il file esiste
+     */
     @Test
     public void testPrimoAvvio() throws Exception {
         Dipartimento dipartimento = avvia();
@@ -90,7 +105,20 @@ public class IntegrazioneDipartimentoArchivioFileTest {
         assertTrue(Files.exists(file));
     }
 
-    /** UTC7.2: i dati inseriti si ritrovano al riavvio (FI4.1, FI4.3). */
+    /**
+     * @brief ITC1.2 Test Dipartimento e ArchivioFile – dati conservati al riavvio.
+     *
+     * I dati inseriti si ritrovano al riavvio (FI4.1, FI4.3).
+     *
+     * @par Test items
+     * class Dipartimento, carica; class ArchivioFile, carica, salva; Dipartimento, aggiungiAula, aggiungiDocente, prenotaRicorrente
+     * @par Input
+     * - orologio fermo al 01/12/2026 10:00; ogni avvia() crea un Dipartimento da classroomflow.dat in una cartella temporanea
+     * - primo avvio: aula A1, docente rossi\@unisa.it, serie "Analisi" dal 10/12/2026 per 3 settimane
+     * - secondo avvio
+     * @par Oracle
+     * 1 aula "Aula Magna", 1 docente, 3 prenotazioni della stessa serie, con lo stesso identificativo di prima
+     */
     @Test
     public void testDatiConservatiAlRiavvio() throws Exception {
         Dipartimento primo = avvia();
@@ -111,8 +139,21 @@ public class IntegrazioneDipartimentoArchivioFileTest {
         assertEquals(serie.get(0).getSerie().getId(), ricaricate.get(0).getSerie().getId());
     }
 
-    /** UTC7.3: dopo il riavvio una nuova serie non riusa l'identificativo
-     *  di una serie gia' salvata. */
+    /**
+     * @brief ITC1.3 Test Dipartimento e ArchivioFile – contatore delle serie conservato al riavvio.
+     *
+     * Dopo il riavvio una nuova serie non riusa l'identificativo
+     * di una serie gia' salvata.
+     *
+     * @par Test items
+     * class Dipartimento, carica; class ArchivioFile, carica, salva; Dipartimento, prenotaRicorrente
+     * @par Input
+     * - orologio fermo al 01/12/2026 10:00; ogni avvia() crea un Dipartimento da classroomflow.dat in una cartella temporanea
+     * - primo avvio: serie "Analisi" del 10/12/2026
+     * - secondo avvio: serie "Fisica" dell'11/12/2026
+     * @par Oracle
+     * le due serie hanno identificativi diversi
+     */
     @Test
     public void testContatoreSerieConservatoAlRiavvio() throws Exception {
         Dipartimento primo = avvia();
@@ -129,8 +170,21 @@ public class IntegrazioneDipartimentoArchivioFileTest {
         assertNotEquals(prima.get(0).getSerie().getId(), dopo.get(0).getSerie().getId());
     }
 
-    /** UTC7.4: le eliminazioni e le cancellazioni restano anche al riavvio;
-     *  le prenotazioni passate di un'aula eliminata restano (FI1.7). */
+    /**
+     * @brief ITC1.4 Test Dipartimento e ArchivioFile – eliminazioni conservate al riavvio.
+     *
+     * Le eliminazioni e le cancellazioni restano anche al riavvio;
+     * le prenotazioni passate di un'aula eliminata restano (FI1.7).
+     *
+     * @par Test items
+     * class Dipartimento, carica; class ArchivioFile, carica, salva; Dipartimento, prenotaSingola, eliminaAula
+     * @par Input
+     * - orologio fermo al 01/12/2026 10:00; ogni avvia() crea un Dipartimento da classroomflow.dat in una cartella temporanea
+     * - primo avvio: aula A1, prenotazione passata del 20/11/2026, poi eliminaAula("A1")
+     * - secondo avvio
+     * @par Oracle
+     * nessuna aula; resta 1 prenotazione, ancora riferita all'aula A1
+     */
     @Test
     public void testEliminazioniConservateAlRiavvio() throws Exception {
         Dipartimento primo = avvia();
@@ -147,8 +201,20 @@ public class IntegrazioneDipartimentoArchivioFileTest {
         assertEquals("A1", secondo.getPrenotazioni().get(0).getAula().getCodice());
     }
 
-    /** UTC7.5: archivio danneggiato all'avvio: carica fallisce e il file non
-     *  viene modificato (UC0, NF5). */
+    /**
+     * @brief ITC1.5 Test Dipartimento e ArchivioFile – avvio con archivio danneggiato.
+     *
+     * Archivio danneggiato all'avvio: carica fallisce e il file non
+     * viene modificato (UC0, NF5).
+     *
+     * @par Test items
+     * class Dipartimento, carica; class ArchivioFile, carica
+     * @par Input
+     * - orologio fermo al 01/12/2026 10:00; ogni avvia() crea un Dipartimento da classroomflow.dat in una cartella temporanea
+     * - il file contiene il testo "archivio rovinato"; avvia()
+     * @par Oracle
+     * viene sollevata ArchivioException e il file non è modificato
+     */
     @Test
     public void testAvvioConArchivioDanneggiato() throws IOException {
         byte[] contenuto = "archivio rovinato".getBytes();
@@ -158,8 +224,20 @@ public class IntegrazioneDipartimentoArchivioFileTest {
         assertTrue(Arrays.equals(contenuto, Files.readAllBytes(file)));
     }
 
-    /** UTC7.6: se il salvataggio sul file fallisce, la modifica viene
-     *  annullata in memoria e il file resta quello precedente (NF4.2). */
+    /**
+     * @brief ITC1.6 Test Dipartimento e ArchivioFile – salvataggio non riuscito sul file.
+     *
+     * Se il salvataggio sul file fallisce, la modifica viene
+     * annullata in memoria e il file resta quello precedente (NF4.2).
+     *
+     * @par Test items
+     * class Dipartimento, carica; class ArchivioFile, salva; Dipartimento, aggiungiAula, getAule
+     * @par Input
+     * - orologio fermo al 01/12/2026 10:00; ogni avvia() crea un Dipartimento da classroomflow.dat in una cartella temporanea
+     * - aggiungiAula("A1", ...); una cartella classroomflow.dat.tmp impedisce di salvare; aggiungiAula("B2", ...)
+     * @par Oracle
+     * la seconda aggiunta solleva ArchivioException; il dipartimento e il file riavviato hanno 1 sola aula
+     */
     @Test
     public void testSalvataggioFallitoSulFile() throws Exception {
         Dipartimento dipartimento = avvia();

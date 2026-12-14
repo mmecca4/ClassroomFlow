@@ -12,6 +12,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @brief Test di unità della classe Serie.
+ *
+ * Casi di test UTC2.1–UTC2.3, descritti secondo il modello
+ * della lezione 18 (Test items, Input, Oracle).
  */
 public class SerieTest {
 
@@ -26,7 +29,16 @@ public class SerieTest {
     }
 
     /**
+     * @brief UTC2.1 Test Serie – costruttore e getId.
+     *
      * Il costruttore memorizza l'identificativo indicato.
+     *
+     * @par Test items
+     * class Serie, costruttore, getId
+     * @par Input
+     * Serie serie = new Serie(7, 18/12/2026);
+     * @par Oracle
+     * serie.getId() == 7
      */
     @Test
     public void testGetId() {
@@ -34,7 +46,16 @@ public class SerieTest {
     }
 
     /**
+     * @brief UTC2.2 Test Serie – costruttore e getDataTermine.
+     *
      * Il costruttore memorizza la data di termine indicata.
+     *
+     * @par Test items
+     * class Serie, costruttore, getDataTermine
+     * @par Input
+     * Serie serie = new Serie(7, 18/12/2026);
+     * @par Oracle
+     * serie.getDataTermine() è 18/12/2026
      */
     @Test
     public void testGetDataTermine() {
@@ -42,7 +63,16 @@ public class SerieTest {
     }
 
     /**
+     * @brief UTC2.3 Test Serie – identificativo 0 (valore limite).
+     *
      * Valore limite: l'identificativo 0 è ammesso (è il primo assegnato).
+     *
+     * @par Test items
+     * class Serie, costruttore, getId
+     * @par Input
+     * Serie prima = new Serie(0, 18/12/2026);
+     * @par Oracle
+     * prima.getId() == 0
      */
     @Test
     public void testIdZero() {

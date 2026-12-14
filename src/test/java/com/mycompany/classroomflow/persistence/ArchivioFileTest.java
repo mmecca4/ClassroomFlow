@@ -23,6 +23,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * Ogni test lavora in una cartella temporanea creata prima del test e
  * cancellata dopo, cosi' non tocca l'archivio vero dell'applicazione.
+ *
+ * Casi di test UTC18.1–UTC18.8, descritti secondo il modello
+ * della lezione 18 (Test items, Input, Oracle).
  */
 public class ArchivioFileTest {
 
@@ -80,8 +83,20 @@ public class ArchivioFileTest {
         return dati;
     }
 
-    /** UTC5.1: se il file non esiste carica restituisce un archivio vuoto
-     *  e non crea il file (FI4.2). */
+    /**
+     * @brief UTC18.1 Test ArchivioFile – carica senza file.
+     *
+     * Se il file non esiste carica restituisce un archivio vuoto
+     * e non crea il file (FI4.2).
+     *
+     * @par Test items
+     * class ArchivioFile, carica
+     * @par Input
+     * - archivio su classroomflow.dat in una cartella temporanea vuota (setUp)
+     * - archivio.carica()
+     * @par Oracle
+     * aule, docenti e prenotazioni vuoti; il file non viene creato
+     */
     @Test
     public void testCaricaFileInesistente() throws ArchivioException {
         DatiArchivio dati = archivio.carica();
@@ -93,7 +108,21 @@ public class ArchivioFileTest {
         assertFalse(Files.exists(file));
     }
 
-    /** UTC5.2: i dati salvati si rileggono uguali. */
+    /**
+     * @brief UTC18.2 Test ArchivioFile – salva e carica.
+     *
+     * I dati salvati si rileggono uguali.
+     *
+     * @par Test items
+     * class ArchivioFile, salva, carica
+     * @par Input
+     * - archivio su classroomflow.dat in una cartella temporanea vuota (setUp)
+     * - archivio.salva(dati: aula A1, docente rossi\@unisa.it, prenotazione "Analisi" del 10/12/2026 9-11, prossimoIdSerie = 5)
+     * - new ArchivioFile(file).carica()
+     * @par Oracle
+     * - 1 aula A1, docente rossi\@unisa.it, 1 prenotazione "Analisi", prossimoIdSerie == 5
+     * - la prenotazione letta fa riferimento alla stessa aula dell'elenco aule
+     */
     @Test
     public void testSalvaECarica() throws Exception {
         archivio.salva(creaDati());
@@ -110,7 +139,19 @@ public class ArchivioFileTest {
         assertSame(letti.aule.get(0), letti.prenotazioni.get(0).getAula());
     }
 
-    /** UTC5.3: un nuovo salvataggio sostituisce il precedente. */
+    /**
+     * @brief UTC18.3 Test ArchivioFile – salva sovrascrive il salvataggio precedente.
+     *
+     * Un nuovo salvataggio sostituisce il precedente.
+     *
+     * @par Test items
+     * class ArchivioFile, salva, carica
+     * @par Input
+     * - archivio su classroomflow.dat in una cartella temporanea vuota (setUp)
+     * - salva(dati con un'aula), poi salva(new DatiArchivio()), poi carica()
+     * @par Oracle
+     * aule e prenotazioni lette sono vuote
+     */
     @Test
     public void testSalvaSovrascrive() throws Exception {
         archivio.salva(creaDati());
@@ -123,7 +164,19 @@ public class ArchivioFileTest {
         assertTrue(letti.prenotazioni.isEmpty());
     }
 
-    /** UTC5.4: dopo il salvataggio non resta il file temporaneo. */
+    /**
+     * @brief UTC18.4 Test ArchivioFile – salva non lascia il file temporaneo.
+     *
+     * Dopo il salvataggio non resta il file temporaneo.
+     *
+     * @par Test items
+     * class ArchivioFile, salva
+     * @par Input
+     * - archivio su classroomflow.dat in una cartella temporanea vuota (setUp)
+     * - archivio.salva(dati: aula A1, docente rossi\@unisa.it, prenotazione "Analisi" del 10/12/2026 9-11, prossimoIdSerie = 5)
+     * @par Oracle
+     * il file classroomflow.dat.tmp non esiste
+     */
     @Test
     public void testSalvaNonLasciaFileTemporaneo() throws Exception {
         archivio.salva(creaDati());
@@ -131,8 +184,20 @@ public class ArchivioFileTest {
         assertFalse(Files.exists(cartella.resolve("classroomflow.dat.tmp")));
     }
 
-    /** UTC5.5: file danneggiato, carica solleva l'eccezione e non modifica
-     *  il file (NF5). */
+    /**
+     * @brief UTC18.5 Test ArchivioFile – carica con file danneggiato.
+     *
+     * File danneggiato, carica solleva l'eccezione e non modifica
+     * il file (NF5).
+     *
+     * @par Test items
+     * class ArchivioFile, carica
+     * @par Input
+     * - archivio su classroomflow.dat in una cartella temporanea vuota (setUp)
+     * - il file contiene il testo "questo non e' un archivio"; archivio.carica()
+     * @par Oracle
+     * viene sollevata ArchivioException e il file non è modificato
+     */
     @Test
     public void testCaricaFileDanneggiato() throws IOException {
         byte[] contenuto = "questo non e' un archivio".getBytes();
@@ -142,7 +207,19 @@ public class ArchivioFileTest {
         assertTrue(Arrays.equals(contenuto, Files.readAllBytes(file)));
     }
 
-    /** UTC5.6: un file che contiene un altro oggetto non e' un archivio. */
+    /**
+     * @brief UTC18.6 Test ArchivioFile – carica con file che contiene un altro oggetto.
+     *
+     * Un file che contiene un altro oggetto non e' un archivio.
+     *
+     * @par Test items
+     * class ArchivioFile, carica
+     * @par Input
+     * - archivio su classroomflow.dat in una cartella temporanea vuota (setUp)
+     * - il file contiene una String serializzata; archivio.carica()
+     * @par Oracle
+     * viene sollevata ArchivioException
+     */
     @Test
     public void testCaricaFileConAltroOggetto() throws IOException {
         try (ObjectOutputStream out = new ObjectOutputStream(
@@ -153,8 +230,20 @@ public class ArchivioFileTest {
         assertThrows(ArchivioException.class, () -> archivio.carica());
     }
 
-    /** UTC5.7: se il salvataggio fallisce il file resta quello precedente
-     *  (NF4.2). */
+    /**
+     * @brief UTC18.7 Test ArchivioFile – salva non riuscito.
+     *
+     * Se il salvataggio fallisce il file resta quello precedente
+     * (NF4.2).
+     *
+     * @par Test items
+     * class ArchivioFile, salva, carica
+     * @par Input
+     * - archivio su classroomflow.dat in una cartella temporanea vuota (setUp)
+     * - salva(dati); una cartella classroomflow.dat.tmp impedisce la scrittura; salva(new DatiArchivio())
+     * @par Oracle
+     * il secondo salva solleva ArchivioException; carica() restituisce ancora 1 aula e prossimoIdSerie == 5
+     */
     @Test
     public void testSalvaFallitoNonModificaArchivio() throws Exception {
         archivio.salva(creaDati());
@@ -167,7 +256,18 @@ public class ArchivioFileTest {
         assertEquals(5, letti.prossimoIdSerie);
     }
 
-    /** UTC5.8: salvataggio in una cartella che non esiste. */
+    /**
+     * @brief UTC18.8 Test ArchivioFile – salva in una cartella inesistente.
+     *
+     * Salvataggio in una cartella che non esiste.
+     *
+     * @par Test items
+     * class ArchivioFile, costruttore, salva
+     * @par Input
+     * new ArchivioFile(cartella/non-esiste/archivio.dat).salva(new DatiArchivio())
+     * @par Oracle
+     * viene sollevata ArchivioException
+     */
     @Test
     public void testSalvaInCartellaInesistente() {
         ArchivioFile inCartellaInesistente =

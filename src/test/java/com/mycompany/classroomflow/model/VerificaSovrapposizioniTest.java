@@ -17,6 +17,9 @@ import org.junit.jupiter.api.Test;
  * I casi di test derivano dalla regola di conflitto (FI3.7, FI3.8) e da
  * UC18: c'è conflitto solo se le prenotazioni si sovrappongono nel tempo
  * e usano la stessa aula o lo stesso docente.
+ *
+ * Casi di test UTC13.1–UTC13.7, descritti secondo il modello
+ * della lezione 18 (Test items, Input, Oracle).
  */
 public class VerificaSovrapposizioniTest {
 
@@ -50,7 +53,17 @@ public class VerificaSovrapposizioniTest {
     }
 
     /**
-     * @brief Senza prenotazioni esistenti non ci sono conflitti.
+     * @brief UTC13.1 Test VerificaSovrapposizioni – trovaConflitti senza prenotazioni esistenti.
+     *
+     * Senza prenotazioni esistenti non ci sono conflitti.
+     *
+     * @par Test items
+     * class VerificaSovrapposizioni, trovaConflitti
+     * @par Input
+     * - candidata: aula F1, Rossi, 12/01/2026 10-12
+     * - esistenti: lista vuota
+     * @par Oracle
+     * la lista dei conflitti è vuota
      */
     @Test
     public void nessunaPrenotazioneEsistenteNessunConflitto() throws DatiNonValidiException {
@@ -60,7 +73,17 @@ public class VerificaSovrapposizioniTest {
     }
 
     /**
-     * @brief Stessa aula e orari sovrapposti: conflitto (FI3.7).
+     * @brief UTC13.2 Test VerificaSovrapposizioni – trovaConflitti, stessa aula.
+     *
+     * Stessa aula e orari sovrapposti: conflitto (FI3.7).
+     *
+     * @par Test items
+     * class VerificaSovrapposizioni, trovaConflitti
+     * @par Input
+     * - esistente: aula F1, Bianchi, 12/01/2026 9-11
+     * - candidata: aula F1, Rossi, 12/01/2026 10-12
+     * @par Oracle
+     * i conflitti sono [esistente]
      */
     @Test
     public void stessaAulaOrariSovrappostiConflitto() throws DatiNonValidiException {
@@ -72,7 +95,17 @@ public class VerificaSovrapposizioniTest {
     }
 
     /**
-     * @brief Stesso docente in un'altra aula, orari sovrapposti: conflitto (FI3.8).
+     * @brief UTC13.3 Test VerificaSovrapposizioni – trovaConflitti, stesso docente.
+     *
+     * Stesso docente in un'altra aula, orari sovrapposti: conflitto (FI3.8).
+     *
+     * @par Test items
+     * class VerificaSovrapposizioni, trovaConflitti
+     * @par Input
+     * - esistente: aula F2, Rossi, 12/01/2026 11-13
+     * - candidata: aula F1, Rossi, 12/01/2026 10-12
+     * @par Oracle
+     * i conflitti sono [esistente]
      */
     @Test
     public void stessoDocenteOrariSovrappostiConflitto() throws DatiNonValidiException {
@@ -84,7 +117,17 @@ public class VerificaSovrapposizioniTest {
     }
 
     /**
-     * @brief Orari sovrapposti ma aula e docente diversi: nessun conflitto.
+     * @brief UTC13.4 Test VerificaSovrapposizioni – trovaConflitti, risorse diverse.
+     *
+     * Orari sovrapposti ma aula e docente diversi: nessun conflitto.
+     *
+     * @par Test items
+     * class VerificaSovrapposizioni, trovaConflitti
+     * @par Input
+     * - esistente: aula F2, Bianchi, 12/01/2026 10-12
+     * - candidata: aula F1, Rossi, 12/01/2026 10-12
+     * @par Oracle
+     * la lista dei conflitti è vuota
      */
     @Test
     public void risorseDiverseNessunConflitto() throws DatiNonValidiException {
@@ -95,8 +138,18 @@ public class VerificaSovrapposizioniTest {
     }
 
     /**
-     * @brief Caso limite: prenotazioni consecutive (la prima finisce quando
-     *        inizia la seconda) non sono in conflitto.
+     * @brief UTC13.5 Test VerificaSovrapposizioni – trovaConflitti, prenotazioni consecutive (valore limite).
+     *
+     * Caso limite: prenotazioni consecutive (la prima finisce quando
+     * inizia la seconda) non sono in conflitto.
+     *
+     * @par Test items
+     * class VerificaSovrapposizioni, trovaConflitti
+     * @par Input
+     * - esistente: aula F1, Rossi, 12/01/2026 10-12
+     * - candidata: aula F1, Rossi, 12/01/2026 12-14
+     * @par Oracle
+     * la lista dei conflitti è vuota
      */
     @Test
     public void prenotazioniConsecutiveNessunConflitto() throws DatiNonValidiException {
@@ -107,7 +160,17 @@ public class VerificaSovrapposizioniTest {
     }
 
     /**
-     * @brief Stessa aula e stesso orario ma in un altro giorno: nessun conflitto.
+     * @brief UTC13.6 Test VerificaSovrapposizioni – trovaConflitti, data diversa.
+     *
+     * Stessa aula e stesso orario ma in un altro giorno: nessun conflitto.
+     *
+     * @par Test items
+     * class VerificaSovrapposizioni, trovaConflitti
+     * @par Input
+     * - esistente: aula F1, Rossi, 12/01/2026 10-12
+     * - candidata: aula F1, Rossi, 13/01/2026 10-12
+     * @par Oracle
+     * la lista dei conflitti è vuota
      */
     @Test
     public void dataDiversaNessunConflitto() throws DatiNonValidiException {
@@ -118,8 +181,19 @@ public class VerificaSovrapposizioniTest {
     }
 
     /**
-     * @brief Con più prenotazioni esistenti restituisce solo quelle in
-     *        conflitto, e la lista di partenza non viene modificata.
+     * @brief UTC13.7 Test VerificaSovrapposizioni – trovaConflitti con più prenotazioni.
+     *
+     * Con più prenotazioni esistenti restituisce solo quelle in
+     * conflitto, e la lista di partenza non viene modificata.
+     *
+     * @par Test items
+     * class VerificaSovrapposizioni, trovaConflitti
+     * @par Input
+     * - candidata: aula F1, Rossi, 12/01/2026 10-12
+     * - esistenti: [aula F1 Bianchi 9-11, aula F2 Bianchi 10-12, aula F2 Rossi 11-13]
+     * @par Oracle
+     * - i conflitti sono [aula F1 Bianchi 9-11, aula F2 Rossi 11-13]
+     * - la lista esistenti non è modificata
      */
     @Test
     public void restituisceSoloIConflittiENonModificaLaLista() throws DatiNonValidiException {

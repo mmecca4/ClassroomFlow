@@ -19,6 +19,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @brief Test di unità della classe SovrapposizioneException.
+ *
+ * Casi di test UTC12.1–UTC12.4, descritti secondo il modello
+ * della lezione 18 (Test items, Input, Oracle).
  */
 public class SovrapposizioneExceptionTest {
 
@@ -39,7 +42,17 @@ public class SovrapposizioneExceptionTest {
     }
 
     /**
-     * getMessage restituisce il messaggio indicato.
+     * @brief UTC12.1 Test SovrapposizioneException – costruttore e getMessage.
+     *
+     * GetMessage restituisce il messaggio indicato.
+     *
+     * @par Test items
+     * class SovrapposizioneException, costruttore, getMessage
+     * @par Input
+     * - conflitti: due prenotazioni di Analisi 1 (aula A1, Mario Rossi, 9-11) il 14/12/2026 e il 21/12/2026
+     * - new SovrapposizioneException("L'aula è già occupata in questo orario", conflitti)
+     * @par Oracle
+     * getMessage() restituisce lo stesso messaggio
      */
     @Test
     public void testGetMessage() {
@@ -48,7 +61,17 @@ public class SovrapposizioneExceptionTest {
     }
 
     /**
-     * getConflitti restituisce le prenotazioni indicate, nello stesso ordine.
+     * @brief UTC12.2 Test SovrapposizioneException – getConflitti.
+     *
+     * GetConflitti restituisce le prenotazioni indicate, nello stesso ordine.
+     *
+     * @par Test items
+     * class SovrapposizioneException, costruttore, getConflitti
+     * @par Input
+     * - conflitti: due prenotazioni di Analisi 1 (aula A1, Mario Rossi, 9-11) il 14/12/2026 e il 21/12/2026
+     * - new SovrapposizioneException(messaggio, conflitti)
+     * @par Oracle
+     * getConflitti() è uguale a conflitti, nello stesso ordine
      */
     @Test
     public void testGetConflitti() {
@@ -57,7 +80,16 @@ public class SovrapposizioneExceptionTest {
     }
 
     /**
+     * @brief UTC12.3 Test SovrapposizioneException – un solo conflitto (valore limite).
+     *
      * Valore limite: un solo conflitto.
+     *
+     * @par Test items
+     * class SovrapposizioneException, costruttore, getConflitti
+     * @par Input
+     * new SovrapposizioneException(messaggio, lista con la sola prenotazione del 14/12/2026)
+     * @par Oracle
+     * getConflitti().size() == 1
      */
     @Test
     public void testUnSoloConflitto() {
@@ -67,8 +99,17 @@ public class SovrapposizioneExceptionTest {
     }
 
     /**
+     * @brief UTC12.4 Test SovrapposizioneException – gerarchia delle eccezioni.
+     *
      * L'eccezione fa parte della gerarchia del dominio, così l'interfaccia
      * può gestire tutti gli errori con un solo catch.
+     *
+     * @par Test items
+     * class SovrapposizioneException, ClassroomFlowException
+     * @par Input
+     * new SovrapposizioneException(messaggio, conflitti)
+     * @par Oracle
+     * l'eccezione è un'istanza di ClassroomFlowException
      */
     @Test
     public void testGerarchia() {

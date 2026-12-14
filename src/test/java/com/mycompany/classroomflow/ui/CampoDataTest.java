@@ -11,13 +11,25 @@ import org.junit.jupiter.api.Test;
  *
  * Verifica solo il metodo CampoData.interpreta, che non usa l'interfaccia
  * grafica: i formati accettati e quelli rifiutati (IU4.1, IU4.2, IU5.1).
+ *
+ * Casi di test UTC20.1–UTC20.5, descritti secondo il modello
+ * della lezione 18 (Test items, Input, Oracle).
  */
 public class CampoDataTest {
 
     private static final LocalDate NOVE_FEBBRAIO = LocalDate.of(2026, 2, 9);
 
     /**
-     * @brief Giorno e mese con una o due cifre, anno con due o quattro.
+     * @brief UTC20.1 Test CampoData – interpreta con le barre.
+     *
+     * Giorno e mese con una o due cifre, anno con due o quattro.
+     *
+     * @par Test items
+     * class CampoData, interpreta
+     * @par Input
+     * interpreta("9/2/26"), ("09/02/26"), ("9/2/2026"), ("09/02/2026")
+     * @par Oracle
+     * ogni chiamata restituisce 09/02/2026
      */
     @Test
     public void conBarre() {
@@ -28,7 +40,16 @@ public class CampoDataTest {
     }
 
     /**
-     * @brief Trattini, punti e spazi valgono come le barre.
+     * @brief UTC20.2 Test CampoData – interpreta con trattini, punti e spazi.
+     *
+     * Trattini, punti e spazi valgono come le barre.
+     *
+     * @par Test items
+     * class CampoData, interpreta
+     * @par Input
+     * interpreta("9-2-26"), ("9.2.2026"), ("9 2 26"), ("  9 / 2 / 26  ")
+     * @par Oracle
+     * ogni chiamata restituisce 09/02/2026
      */
     @Test
     public void conAltriSeparatori() {
@@ -39,7 +60,16 @@ public class CampoDataTest {
     }
 
     /**
-     * @brief Solo cifre: ggmmaa e ggmmaaaa.
+     * @brief UTC20.3 Test CampoData – interpreta senza separatori.
+     *
+     * Solo cifre: ggmmaa e ggmmaaaa.
+     *
+     * @par Test items
+     * class CampoData, interpreta
+     * @par Input
+     * interpreta("090226"), ("09022026"), ("311226")
+     * @par Oracle
+     * 09/02/2026, 09/02/2026 e 31/12/2026
      */
     @Test
     public void senzaSeparatori() {
@@ -49,7 +79,16 @@ public class CampoDataTest {
     }
 
     /**
-     * @brief Casi limite: 29 febbraio solo negli anni bisestili.
+     * @brief UTC20.4 Test CampoData – interpreta il 29 febbraio.
+     *
+     * Casi limite: 29 febbraio solo negli anni bisestili.
+     *
+     * @par Test items
+     * class CampoData, interpreta
+     * @par Input
+     * interpreta("29/2/28") e interpreta("29/2/26")
+     * @par Oracle
+     * 29/02/2028 per l'anno bisestile; null per il 2026
      */
     @Test
     public void annoBisestile() {
@@ -58,7 +97,16 @@ public class CampoDataTest {
     }
 
     /**
-     * @brief Date inesistenti o testi non validi sono rifiutati.
+     * @brief UTC20.5 Test CampoData – interpreta con testi non validi.
+     *
+     * Date inesistenti o testi non validi sono rifiutati.
+     *
+     * @par Test items
+     * class CampoData, interpreta
+     * @par Input
+     * interpreta con "", "   ", null, "ciao", "31/2/26", "9/13/26", "0/2/26", "9/2", "9/2/202", "1122026", "9226", "123/2/26"
+     * @par Oracle
+     * ogni chiamata restituisce null
      */
     @Test
     public void testiNonValidi() {
