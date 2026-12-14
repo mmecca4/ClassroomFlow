@@ -101,7 +101,7 @@ public class PrenotazioniController {
                 c.getValue().getAula().getCodice()));
         colonnaDocente.setCellValueFactory(c -> testo(
                 c.getValue().getDocente().getNome() + " "
-                + c.getValue().getDocente().getCognome()));
+                        + c.getValue().getDocente().getCognome()));
         colonnaTipo.setCellValueFactory(c -> testo(
                 c.getValue().getTipo().toString()));
         colonnaDenominazione.setCellValueFactory(c -> testo(
@@ -109,6 +109,10 @@ public class PrenotazioniController {
         // Colonna "Ric.": un segno per le occorrenze di una serie (IU4).
         colonnaRicorrente.setCellValueFactory(c -> testo(
                 c.getValue().faParteDiSerie() ? "✓" : ""));
+
+        // L'ordine è sempre per data e ora (FI3.11): il clic sulle intestazioni
+        // non riordina, perché le colonne contengono testo (es. le date).
+        tabella.getColumns().forEach(colonna -> colonna.setSortable(false));
     }
 
     /**
