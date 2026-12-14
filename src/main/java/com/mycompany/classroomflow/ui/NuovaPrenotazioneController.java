@@ -188,7 +188,7 @@ public class NuovaPrenotazioneController {
      * È usato anche da PrenotazioniController per i filtri della schermata
      * Prenotazioni, così il comportamento è scritto una sola volta.
      *
-     * @param <T> tipo delle voci del menu
+     * @tparam T tipo delle voci del menu
      * @param[in] menu menu da configurare
      * @param[in] voci tutte le voci, nell'ordine in cui mostrarle
      * @param[in] testo funzione che produce il testo mostrato per una voce
@@ -274,7 +274,7 @@ public class NuovaPrenotazioneController {
      * Così il menu non mostra un testo che non è stato scelto, ma il suo
      * segnaposto (ad esempio "Seleziona un docente" o "Tutti i docenti").
      *
-     * @param <T> tipo delle voci del menu
+     * @tparam T tipo delle voci del menu
      * @param[in] menu menu da controllare
      * @param[in] cambioInterno segnala che il testo è cambiato dal codice
      */
@@ -294,7 +294,7 @@ public class NuovaPrenotazioneController {
      * un testo nuovo; il testo scritto e la posizione del cursore restano
      * quelli dell'Operatore.
      *
-     * @param <T> tipo delle voci del menu
+     * @tparam T tipo delle voci del menu
      * @param[in] menu menu da filtrare
      * @param[in] visibili elenco filtrato mostrato dal menu
      * @param[in] testo funzione che produce il testo mostrato per una voce
@@ -330,7 +330,7 @@ public class NuovaPrenotazioneController {
      * Una voce corrisponde se il suo testo è uguale a quello scritto, oppure
      * se è l'unica voce che lo contiene (maiuscole e minuscole non contano).
      *
-     * @param <T> tipo delle voci del menu
+     * @tparam T tipo delle voci del menu
      * @param[in] voci tutte le voci del menu
      * @param[in] testo funzione che produce il testo mostrato per una voce
      * @param[in] scritto testo scritto dall'Operatore, anche null
