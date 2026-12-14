@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.List;
 import java.util.function.Function;
 import javafx.fxml.FXML;
@@ -37,9 +38,12 @@ import javafx.util.StringConverter;
  */
 public class NuovaPrenotazioneController {
 
-    /** Formato delle ore: accetta sia "9:00" sia "09:00". */
+    /**
+     * Formato delle ore: accetta sia "9:00" sia "09:00". STRICT rifiuta
+     * valori come "24:00" o "9:60".
+     */
     private static final DateTimeFormatter FORMATO_ORA =
-            DateTimeFormatter.ofPattern("H:mm");
+            DateTimeFormatter.ofPattern("H:mm").withResolverStyle(ResolverStyle.STRICT);
 
     /** Formato delle date mostrate nei messaggi di conflitto. */
     private static final DateTimeFormatter FORMATO_DATA =
@@ -306,16 +310,28 @@ public class NuovaPrenotazioneController {
 
     /**
      * @brief Legge un'ora scritta in un campo di testo.
+     *
+     * Accetta "9", "09", "9:30", "09:30" e "9.30": se è indicata solo l'ora,
+     * i minuti valgono 0. Dopo la lettura il campo mostra l'ora completa
+     * (ad esempio "9" diventa "9:00"), così l'Operatore vede cosa è stato
+     * capito.
+     *
      * @param[in] campo campo da leggere
      * @param[in] nome nome del campo, usato nel messaggio d'errore
      * @return l'ora letta; null se il campo è vuoto o non valido, dopo aver
      *         mostrato il messaggio d'errore (IU5.1)
      */
     private static LocalTime leggiOra(TextField campo, String nome) {
+        String testo = campo.getText().strip().replace('.', ':');
+        if (testo.matches("\\d{1,2}")) {
+            testo = testo + ":00";          // solo l'ora, es. "9" -> "9:00"
+        }
         try {
-            return LocalTime.parse(campo.getText().trim(), FORMATO_ORA);
+            LocalTime ora = LocalTime.parse(testo, FORMATO_ORA);
+            campo.setText(ora.format(FORMATO_ORA));
+            return ora;
         } catch (DateTimeParseException e) {
-            Messaggi.errore(nome + ": scrivi l'ora nel formato ore:minuti, ad esempio 9:00.");
+            Messaggi.errore(nome + ": scrivi un'ora valida, ad esempio 9, 9:30 o 14:00.");
             return null;
         }
     }
