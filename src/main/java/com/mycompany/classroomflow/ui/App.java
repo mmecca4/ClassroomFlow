@@ -20,6 +20,10 @@ import javafx.stage.Stage;
  * Se l'archivio è danneggiato o illeggibile mostra un messaggio d'errore
  * con il percorso del file e chiude l'applicazione con Platform.exit(),
  * senza modificare il file (NF5).
+ *
+ * @author Giuseppe La Verghetta
+ * @author Dario Zinno
+ * @author Maria Mecca
  */
 public class App extends Application {
 

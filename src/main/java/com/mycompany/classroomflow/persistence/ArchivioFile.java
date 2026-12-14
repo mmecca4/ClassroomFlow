@@ -21,6 +21,8 @@ import java.nio.file.StandardCopyOption;
  * (NF4.1, NF4.2, NF5).
  *
  * @invariant percorso != null.
+ *
+ * @author Dario Zinno
  */
 public class ArchivioFile implements Archivio {
 

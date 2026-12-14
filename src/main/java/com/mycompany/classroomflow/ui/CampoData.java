@@ -18,6 +18,8 @@ import javafx.util.StringConverter;
  *
  * Classe di utilità senza stato, usata da più controller: il codice di
  * lettura delle date è scritto una sola volta (DRY).
+ *
+ * @author Giuseppe La Verghetta
  */
 final class CampoData {
 

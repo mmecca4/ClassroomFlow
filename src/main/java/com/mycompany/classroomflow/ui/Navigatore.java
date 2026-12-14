@@ -27,6 +27,8 @@ import javafx.stage.Stage;
  * tre aree hanno in alto una barra con il pulsante "Home".
  *
  * @invariant stage e dipartimento sono diversi da null.
+ *
+ * @author Giuseppe La Verghetta
  */
 public class Navigatore {
 

@@ -41,6 +41,9 @@ import javafx.util.StringConverter;
  * mostrano un testo leggibile; per i docenti è sempre visibile l'email,
  * così eventuali omonimi restano distinguibili. Nei due menu si può anche
  * scrivere per cercare una voce (rendiCercabile).
+ *
+ * @author Maria Mecca
+ * @author Giuseppe La Verghetta
  */
 public class NuovaPrenotazioneController {
 

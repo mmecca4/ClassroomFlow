@@ -19,6 +19,8 @@ import java.time.LocalDate;
  *
  * @invariant dataTermine non è null
  * @invariant id e dataTermine non cambiano dopo la creazione
+ *
+ * @author Maria Mecca
  */
 public class Serie implements Serializable {
 

@@ -10,6 +10,8 @@ package com.mycompany.classroomflow.model;
  *
  * Elenco chiuso dei tipi previsti da ED3.3: usare un enum invece di una
  * stringa impedisce valori non previsti.
+ *
+ * @author Maria Mecca
  */
 public enum TipoAttivita {
     /** Lezione di un insegnamento. */

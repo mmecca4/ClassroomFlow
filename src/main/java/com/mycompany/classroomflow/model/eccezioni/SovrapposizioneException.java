@@ -16,6 +16,8 @@ import java.util.List;
  * in ordine cronologico (FI3.10), così l'interfaccia può mostrarle (IU5.2).
  *
  * @invariant conflitti non è null e non è vuota
+ *
+ * @author Maria Mecca
  */
 public class SovrapposizioneException extends ClassroomFlowException {
 

@@ -23,6 +23,8 @@ import java.util.stream.Collectors;
  * secondo l'ordine naturale di Docente (FI2.8).
  *
  * @invariant non esistono due docenti con la stessa email (maiuscole/minuscole ignorate)
+ *
+ * @author Michele Manganiello
  */
 public class RegistroDocenti {
 

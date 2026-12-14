@@ -23,6 +23,8 @@ import java.util.stream.Collectors;
  * Gli elenchi restituiti sono copie non modificabili.
  *
  * @invariant non esistono due aule con lo stesso codice (maiuscole/minuscole ignorate)
+ *
+ * @author Michele Manganiello
  */
 public class RegistroAule {
 

@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * Casi di test UTC1.1–UTC1.3, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Maria Mecca
  */
 public class TipoAttivitaTest {
 

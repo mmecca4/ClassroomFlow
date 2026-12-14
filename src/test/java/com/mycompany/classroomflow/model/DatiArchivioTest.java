@@ -12,6 +12,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * Casi di test UTC17.1–UTC17.2, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Dario Zinno
  */
 public class DatiArchivioTest {
 

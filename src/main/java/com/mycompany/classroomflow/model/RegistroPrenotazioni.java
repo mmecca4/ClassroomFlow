@@ -25,6 +25,8 @@ import java.util.List;
  *
  * @invariant Non esistono due prenotazioni della stessa aula, o dello
  *            stesso docente, con intervalli sovrapposti.
+ *
+ * @author Maria Mecca
  */
 public class RegistroPrenotazioni {
 

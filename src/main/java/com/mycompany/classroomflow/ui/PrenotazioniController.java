@@ -32,6 +32,9 @@ import javafx.stage.Stage;
  * (UC14), i due filtri combinati per aula e per docente (UC15) e la
  * cancellazione (UC16, UC17). Apre NuovaPrenotazioneController (UC12,
  * UC13) e AuleLibereController (UC11).
+ *
+ * @author Maria Mecca
+ * @author Giuseppe La Verghetta
  */
 public class PrenotazioniController {
 

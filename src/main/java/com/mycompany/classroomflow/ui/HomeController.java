@@ -11,6 +11,9 @@ import javafx.scene.image.ImageView;
  * Ogni pulsante della Home Page corrisponde a un metodo che chiede al
  * Navigatore di mostrare l'area scelta. Non dipende dal modello. Carica
  * anche il logo mostrato in cima alla schermata iniziale.
+ *
+ * @author Giuseppe La Verghetta
+ * @author Maria Mecca
  */
 public class HomeController {
 

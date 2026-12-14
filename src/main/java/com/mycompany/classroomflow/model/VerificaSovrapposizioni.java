@@ -16,6 +16,9 @@ import java.util.List;
  * aula o lo stesso docente. Isolare la regola permette di riusarla per
  * l'inserimento singolo, l'inserimento ricorrente e la ricerca delle aule
  * libere, e di testarla separatamente.
+ *
+ * @author Maria Mecca
+ * @author Giuseppe La Verghetta
  */
 public class VerificaSovrapposizioni {
 

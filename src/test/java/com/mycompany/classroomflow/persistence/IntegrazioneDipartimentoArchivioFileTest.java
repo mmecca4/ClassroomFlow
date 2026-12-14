@@ -27,6 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * Casi di test ITC1.1–ITC1.6, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Dario Zinno
  */
 public class IntegrazioneDipartimentoArchivioFileTest {
 

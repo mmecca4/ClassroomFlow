@@ -18,6 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * Casi di test UTC11.1–UTC11.29, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Maria Mecca
  */
 public class PrenotazioneTest {
 

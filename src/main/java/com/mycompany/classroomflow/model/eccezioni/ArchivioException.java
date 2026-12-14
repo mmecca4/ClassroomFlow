@@ -12,6 +12,8 @@ package com.mycompany.classroomflow.model.eccezioni;
  * di tutti i casi d'uso che modificano i dati (NF4.2).
  *
  * @invariant il messaggio descrive l'errore sull'archivio
+ *
+ * @author Michele Manganiello
  */
 public class ArchivioException extends ClassroomFlowException {
 

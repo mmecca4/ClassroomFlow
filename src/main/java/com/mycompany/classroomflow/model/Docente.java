@@ -22,6 +22,8 @@ import java.util.regex.Pattern;
  * @invariant l'email ha il formato nome\@dominio
  * @invariant nome e cognome non sono vuoti
  * @invariant l'email non cambia dopo la creazione
+ *
+ * @author Michele Manganiello
  */
 public class Docente implements Serializable, Comparable<Docente> {
 

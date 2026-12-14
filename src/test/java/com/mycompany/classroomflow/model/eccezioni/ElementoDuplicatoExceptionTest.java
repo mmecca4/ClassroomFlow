@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * Casi di test UTC7.1–UTC7.2, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Michele Manganiello
  */
 public class ElementoDuplicatoExceptionTest {
 

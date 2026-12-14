@@ -26,6 +26,8 @@ import java.util.Locale;
  * - Il piano accetta qualsiasi valore intero, come previsto da ED2.4.
  * 
  * RegistroAule userà la stessa normalizzazione per la chiave, toUpperCase(Locale.ROOT).
+ *
+ * @author Michele Manganiello
  */
 
 public class Aula implements Serializable {

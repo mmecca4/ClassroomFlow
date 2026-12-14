@@ -13,6 +13,8 @@ package com.mycompany.classroomflow.model.eccezioni;
  * che impediscono l'operazione.
  *
  * @invariant numeroPrenotazioni >= 1
+ *
+ * @author Michele Manganiello
  */
 public class OperazioneNonConsentitaException extends ClassroomFlowException {
 

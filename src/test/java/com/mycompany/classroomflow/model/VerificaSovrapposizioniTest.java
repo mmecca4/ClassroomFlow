@@ -20,6 +20,8 @@ import org.junit.jupiter.api.Test;
  *
  * Casi di test UTC13.1–UTC13.7, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Giuseppe La Verghetta
  */
 public class VerificaSovrapposizioniTest {
 

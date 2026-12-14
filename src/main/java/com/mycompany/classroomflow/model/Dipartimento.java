@@ -30,6 +30,8 @@ import java.util.Optional;
  * @invariant Al termine di ogni operazione, conclusa con successo o con
  *            un'eccezione, i dati in memoria coincidono con quelli
  *            dell'archivio.
+ *
+ * @author Dario Zinno
  */
 public class Dipartimento {
 

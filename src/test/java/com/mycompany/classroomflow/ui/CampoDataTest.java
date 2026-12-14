@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
  *
  * Casi di test UTC20.1–UTC20.5, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Giuseppe La Verghetta
  */
 public class CampoDataTest {
 

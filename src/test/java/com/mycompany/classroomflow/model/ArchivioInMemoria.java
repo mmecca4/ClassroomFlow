@@ -11,6 +11,8 @@ import com.mycompany.classroomflow.model.eccezioni.ArchivioException;
  * contratto dell'interfaccia Archivio (principio di Liskov).
  *
  * @invariant numeroSalvataggi >= 0.
+ *
+ * @author Dario Zinno
  */
 public class ArchivioInMemoria implements Archivio {
 

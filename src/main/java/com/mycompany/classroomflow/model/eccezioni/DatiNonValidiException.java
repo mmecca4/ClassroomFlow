@@ -13,6 +13,8 @@ package com.mycompany.classroomflow.model.eccezioni;
  * precedente alla data iniziale.
  *
  * @invariant il messaggio indica il campo errato e il vincolo da rispettare
+ *
+ * @author Michele Manganiello
  */
 public class DatiNonValidiException extends ClassroomFlowException {
 

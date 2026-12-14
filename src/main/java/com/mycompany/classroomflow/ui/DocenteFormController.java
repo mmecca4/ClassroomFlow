@@ -12,6 +12,8 @@ import javafx.stage.Stage;
  *
  * La stessa finestra serve per UC6 e UC7: in modifica i campi sono già
  * compilati e l'email, che identifica il docente, non è modificabile.
+ *
+ * @author Giuseppe La Verghetta
  */
 public class DocenteFormController {
 

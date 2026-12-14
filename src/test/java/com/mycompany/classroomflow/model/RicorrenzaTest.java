@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
  *
  * Casi di test UTC5.1–UTC5.6, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Giuseppe La Verghetta
  */
 public class RicorrenzaTest {
 

@@ -9,6 +9,8 @@ package com.mycompany.classroomflow.model.eccezioni;
  * @brief Segnala che l'aula o il docente richiesti non esistono.
  *
  * @invariant il messaggio indica l'elemento non trovato
+ *
+ * @author Michele Manganiello
  */
 public class ElementoNonTrovatoException extends ClassroomFlowException {
 

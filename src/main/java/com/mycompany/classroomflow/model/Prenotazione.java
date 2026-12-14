@@ -24,6 +24,8 @@ import java.time.LocalTime;
  * @invariant denominazione non è vuota
  * @invariant oraFine è successiva a oraInizio, nella stessa data
  * @invariant serie è null per una prenotazione singola
+ *
+ * @author Maria Mecca
  */
 public class Prenotazione implements Comparable<Prenotazione>, Serializable {
 

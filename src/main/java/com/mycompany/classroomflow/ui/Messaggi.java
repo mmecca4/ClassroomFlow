@@ -17,6 +17,8 @@ import javafx.scene.layout.Region;
  * per le occorrenze di una serie (IU4.3), così lo stesso codice non è
  * ripetuto in ogni controller (DRY). La classe non ha stato: tutti i
  * metodi sono statici.
+ *
+ * @author Giuseppe La Verghetta
  */
 public final class Messaggi {
 

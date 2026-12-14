@@ -12,6 +12,8 @@ import javafx.stage.Stage;
  *
  * La stessa finestra serve per UC1 e UC2: in modifica i campi sono già
  * compilati e il codice, che identifica l'aula, non è modificabile.
+ *
+ * @author Giuseppe La Verghetta
  */
 public class AulaFormController {
 

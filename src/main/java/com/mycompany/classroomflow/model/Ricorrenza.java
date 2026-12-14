@@ -15,6 +15,9 @@ import java.util.List;
  *
  * Classe senza stato con un solo metodo statico (FI3.4): non dipende da
  * nessun'altra classe del modello.
+ *
+ * @author Maria Mecca
+ * @author Giuseppe La Verghetta
  */
 public class Ricorrenza {
 

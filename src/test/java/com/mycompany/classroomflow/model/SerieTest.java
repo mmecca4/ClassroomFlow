@@ -15,6 +15,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * Casi di test UTC2.1–UTC2.3, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Maria Mecca
  */
 public class SerieTest {
 

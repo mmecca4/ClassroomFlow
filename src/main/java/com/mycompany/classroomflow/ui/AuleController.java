@@ -26,6 +26,8 @@ import javafx.stage.Stage;
  * (UC3); apre AulaFormController per l'inserimento e la modifica (UC1,
  * UC2). Non contiene regole di dominio: per ogni azione invoca un solo
  * metodo di Dipartimento e mostra gli errori con Messaggi.
+ *
+ * @author Giuseppe La Verghetta
  */
 public class AuleController {
 

@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * Casi di test UTC12.1–UTC12.4, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Maria Mecca
  */
 public class SovrapposizioneExceptionTest {
 

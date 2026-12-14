@@ -23,6 +23,8 @@ import javafx.stage.Stage;
  *
  * L'Operatore indica data, orario e, facoltativamente, la capienza
  * minima; la tabella mostra le aule libere per l'intera fascia (UC11).
+ *
+ * @author Giuseppe La Verghetta
  */
 public class AuleLibereController {
 

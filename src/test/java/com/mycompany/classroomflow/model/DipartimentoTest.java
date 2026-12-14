@@ -24,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * Casi di test UTC19.1–UTC19.43, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Dario Zinno
  */
 public class DipartimentoTest {
 

@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * Casi di test UTC9.1–UTC9.3, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Michele Manganiello
  */
 public class OperazioneNonConsentitaExceptionTest {
 

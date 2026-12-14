@@ -14,6 +14,8 @@ import java.util.List;
  * salva tutti gli oggetti raggiungibili (ED3.10).
  *
  * @invariant aule != null, docenti != null, prenotazioni != null.
+ *
+ * @author Dario Zinno
  */
 public class DatiArchivio implements Serializable {
 

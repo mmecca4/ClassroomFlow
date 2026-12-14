@@ -11,6 +11,8 @@ package com.mycompany.classroomflow.model.eccezioni;
  * Il confronto non distingue maiuscole e minuscole (FI1.2, FI2.2).
  *
  * @invariant il messaggio indica il valore duplicato
+ *
+ * @author Michele Manganiello
  */
 public class ElementoDuplicatoException extends ClassroomFlowException {
 

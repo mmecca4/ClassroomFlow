@@ -22,6 +22,8 @@ import java.util.Arrays;
  *
  * Casi di test UTC16.1–UTC16.42, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Maria Mecca
  */
 public class RegistroPrenotazioniTest {
 

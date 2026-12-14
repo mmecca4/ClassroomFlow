@@ -21,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * Casi di test UTC15.1–UTC15.11, descritti secondo il modello
  * della lezione 18 (Test items, Input, Oracle).
+ *
+ * @author Michele Manganiello
  */
 public class RegistroDocentiTest {
 

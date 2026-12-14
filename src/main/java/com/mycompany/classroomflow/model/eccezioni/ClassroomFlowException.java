@@ -13,6 +13,8 @@ package com.mycompany.classroomflow.model.eccezioni;
  * l'errore in modo che l'interfaccia possa mostrarlo direttamente (IU5.1).
  *
  * @invariant il messaggio non è null
+ *
+ * @author Michele Manganiello
  */
 public abstract class ClassroomFlowException extends Exception {
 

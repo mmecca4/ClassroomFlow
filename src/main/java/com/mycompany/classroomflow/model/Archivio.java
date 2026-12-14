@@ -11,6 +11,8 @@ import com.mycompany.classroomflow.model.eccezioni.ArchivioException;
  *
  * @invariant Dopo un salva(dati) concluso senza eccezioni, la successiva
  *            carica() restituisce gli stessi dati.
+ *
+ * @author Dario Zinno
  */
 public interface Archivio {
 

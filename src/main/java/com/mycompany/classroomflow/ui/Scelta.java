@@ -7,6 +7,8 @@ package com.mycompany.classroomflow.ui;
  * Valore restituito da Messaggi.sceltaCancellazione quando la prenotazione
  * selezionata appartiene a una serie. Usare un enum invece di un intero o
  * di una stringa impedisce valori non previsti.
+ *
+ * @author Giuseppe La Verghetta
  */
 public enum Scelta {
     /** Cancella solo l'occorrenza selezionata (UC16). */
