@@ -74,6 +74,7 @@ public class AuleLibereController {
 
         messaggioVuoto.getStyleClass().add("messaggio-vuoto");
         tabella.setPlaceholder(messaggioVuoto);
+        CampoData.configura(campoData);
         campoData.setValue(LocalDate.now());
     }
 
@@ -101,9 +102,12 @@ public class AuleLibereController {
      */
     @FXML
     private void cerca() {
+        if (!CampoData.confermaTesto(campoData, "Data")) {
+            return;
+        }
         LocalDate data = campoData.getValue();
         if (data == null) {
-            Messaggi.errore("Data: scegli una data.");
+            Messaggi.errore("Data: scegli una data dal calendario o scrivila, ad esempio 9/2/26.");
             return;
         }
         LocalTime inizio = leggiOra(campoInizio, "Ora di inizio");
