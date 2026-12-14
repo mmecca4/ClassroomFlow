@@ -13,7 +13,11 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
@@ -21,8 +25,9 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 
@@ -34,7 +39,8 @@ import javafx.util.StringConverter;
  * e la conferma esegue UC13. Le sovrapposizioni (UC18) sono verificate dal
  * modello. I menu Aula e Docente contengono gli oggetti del modello e
  * mostrano un testo leggibile; per i docenti è sempre visibile l'email,
- * così eventuali omonimi restano distinguibili.
+ * così eventuali omonimi restano distinguibili. Nei due menu si può anche
+ * scrivere per cercare una voce (rendiCercabile).
  */
 public class NuovaPrenotazioneController {
 
@@ -110,20 +116,14 @@ public class NuovaPrenotazioneController {
     /**
      * @brief Configura il menu delle aule.
      *
-     * Imposta il testo leggibile delle voci (codice, nome e capienza), la
-     * cella usata dal menu, il testo segnaposto mostrato quando nessuna
-     * aula è selezionata e il messaggio mostrato quando non ci sono aule.
+     * Imposta il testo segnaposto mostrato quando nessuna aula è
+     * selezionata e il messaggio mostrato quando l'elenco è vuoto. Le voci
+     * e la ricerca sono impostate da setDipartimento.
      *
      * @pre I campi dell'FXML sono stati collegati dall'FXMLLoader.
-     * @post Il menu Aula mostra il testo prodotto da descriviAula.
+     * @post Il menu Aula mostra il segnaposto "Seleziona un'aula".
      */
     private void configuraMenuAule() {
-        campoAula.setConverter(new ConvertitoreAula());
-        campoAula.setCellFactory(lista ->
-                new CellaMenu<Aula>(NuovaPrenotazioneController::descriviAula));
-        campoAula.setButtonCell(
-                new CellaMenu<Aula>(NuovaPrenotazioneController::descriviAula,
-                        SELEZIONA_AULA));
         campoAula.setPromptText(SELEZIONA_AULA);
         campoAula.setPlaceholder(new Label("Nessuna aula disponibile"));
     }
@@ -131,21 +131,14 @@ public class NuovaPrenotazioneController {
     /**
      * @brief Configura il menu dei docenti.
      *
-     * Imposta il testo leggibile delle voci (nome, cognome ed email), la
-     * cella usata dal menu, il testo segnaposto mostrato quando nessun
-     * docente è selezionato e il messaggio mostrato quando non ci sono
-     * docenti. L'email distingue gli eventuali omonimi (IU4.1).
+     * Imposta il testo segnaposto mostrato quando nessun docente è
+     * selezionato e il messaggio mostrato quando l'elenco è vuoto. Le voci
+     * e la ricerca sono impostate da setDipartimento.
      *
      * @pre I campi dell'FXML sono stati collegati dall'FXMLLoader.
-     * @post Il menu Docente mostra il testo prodotto da descriviDocente.
+     * @post Il menu Docente mostra il segnaposto "Seleziona un docente".
      */
     private void configuraMenuDocenti() {
-        campoDocente.setConverter(new ConvertitoreDocente());
-        campoDocente.setCellFactory(lista ->
-                new CellaMenu<Docente>(NuovaPrenotazioneController::descriviDocente));
-        campoDocente.setButtonCell(
-                new CellaMenu<Docente>(NuovaPrenotazioneController::descriviDocente,
-                        SELEZIONA_DOCENTE));
         campoDocente.setPromptText(SELEZIONA_DOCENTE);
         campoDocente.setPlaceholder(new Label("Nessun docente disponibile"));
     }
@@ -155,6 +148,7 @@ public class NuovaPrenotazioneController {
      *
      * Riempie i menu a tendina con gli oggetti Aula e Docente, senza
      * selezionare alcuna voce: la scelta è sempre esplicita dell'Operatore.
+     * In entrambi i menu si può scrivere per cercare (rendiCercabile).
      *
      * @param[in] d modello dell'applicazione
      * @pre d != null
@@ -165,9 +159,160 @@ public class NuovaPrenotazioneController {
         assert d != null : "precondizione violata";
         this.dipartimento = d;
 
-        campoAula.getItems().setAll(d.getAule());
-        campoDocente.getItems().setAll(d.getDocentiOrdinati());
+        rendiCercabile(campoAula, d.getAule(),
+                NuovaPrenotazioneController::descriviAula, null);
+        rendiCercabile(campoDocente, d.getDocentiOrdinati(),
+                NuovaPrenotazioneController::descriviDocente, null);
         azzeraSelezioni();
+    }
+
+    /**
+     * @brief Rende un menu a tendina "con ricerca".
+     *
+     * Il menu diventa scrivibile: mentre l'Operatore scrive, l'elenco mostra
+     * solo le voci che contengono il testo scritto, senza distinguere
+     * maiuscole e minuscole (ad esempio "ma" mostra Marano, Matta,
+     * Mazzocca...). La voce si sceglie dall'elenco; se il testo scritto
+     * corrisponde a una sola voce, questa viene scelta anche premendo Invio
+     * o passando a un altro campo. Un testo che non corrisponde a nessuna
+     * voce lascia il menu sulla voce predefinita.
+     *
+     * È usato anche da PrenotazioniController per i filtri della schermata
+     * Prenotazioni, così il comportamento è scritto una sola volta.
+     *
+     * @param <T> tipo delle voci del menu
+     * @param[in] menu menu da configurare
+     * @param[in] voci tutte le voci, nell'ordine in cui mostrarle
+     * @param[in] testo funzione che produce il testo mostrato per una voce
+     * @param[in] predefinito voce scelta quando il testo scritto non
+     *            corrisponde a nessuna voce, oppure null (nessuna voce)
+     * @pre menu, voci e testo non sono null
+     * @post Il menu contiene tutte le voci, mostrate con il testo prodotto
+     *       da testo, e filtra l'elenco mentre l'Operatore scrive.
+     */
+    static <T> void rendiCercabile(ComboBox<T> menu, List<T> voci,
+                                   Function<T, String> testo, T predefinito) {
+        assert menu != null && voci != null && testo != null : "precondizione violata";
+
+        FilteredList<T> visibili = new FilteredList<>(
+                FXCollections.observableArrayList(voci));
+        menu.setItems(visibili);
+        menu.setEditable(true);
+        menu.setConverter(new StringConverter<T>() {
+            @Override
+            public String toString(T voce) {
+                return voce == null ? "" : testo.apply(voce);
+            }
+
+            @Override
+            public T fromString(String scritto) {
+                return vocePerTesto(voci, testo, scritto, predefinito);
+            }
+        });
+
+        TextField editor = menu.getEditor();
+        // Vale true mentre il testo del campo è cambiato dal codice e non
+        // dall'Operatore: in quel caso l'elenco non va filtrato.
+        boolean[] cambioInterno = {false};
+
+        editor.textProperty().addListener((osservato, prima, dopo) -> {
+            T scelta = menu.getValue();
+            boolean testoDellaScelta = scelta != null && testo.apply(scelta).equals(dopo);
+            if (cambioInterno[0] || !editor.isFocused() || testoDellaScelta) {
+                return;
+            }
+            // runLater: l'elenco non si può modificare mentre il campo sta
+            // ancora elaborando il tasto premuto.
+            Platform.runLater(() -> filtra(menu, visibili, testo, cambioInterno));
+        });
+
+        // Aprendo il menu senza aver scritto nulla di nuovo si vedono tutte
+        // le voci.
+        menu.setOnShowing(evento -> {
+            T scelta = menu.getValue();
+            String scritto = editor.getText();
+            if (scritto == null || scritto.isBlank()
+                    || (scelta != null && testo.apply(scelta).equals(scritto))) {
+                visibili.setPredicate(null);
+            }
+        });
+
+        // Invio conferma la voce scritta, senza attivare il pulsante
+        // predefinito della finestra.
+        editor.addEventFilter(KeyEvent.KEY_PRESSED, evento -> {
+            if (evento.getCode() == KeyCode.ENTER) {
+                menu.commitValue();
+                menu.hide();
+                evento.consume();
+            }
+        });
+    }
+
+    /**
+     * @brief Mostra nel menu solo le voci che contengono il testo scritto.
+     *
+     * Se c'era una voce scelta la toglie, perché l'Operatore sta scrivendo
+     * un testo nuovo; il testo scritto e la posizione del cursore restano
+     * quelli dell'Operatore.
+     *
+     * @param <T> tipo delle voci del menu
+     * @param[in] menu menu da filtrare
+     * @param[in] visibili elenco filtrato mostrato dal menu
+     * @param[in] testo funzione che produce il testo mostrato per una voce
+     * @param[in] cambioInterno segnala che il testo è cambiato dal codice
+     */
+    private static <T> void filtra(ComboBox<T> menu, FilteredList<T> visibili,
+                                   Function<T, String> testo, boolean[] cambioInterno) {
+        TextField editor = menu.getEditor();
+        String scritto = editor.getText() == null ? "" : editor.getText();
+        if (menu.getValue() != null) {
+            int cursore = editor.getCaretPosition();
+            cambioInterno[0] = true;
+            menu.setValue(null);              // svuoterebbe anche il campo
+            editor.setText(scritto);
+            editor.positionCaret(Math.min(cursore, scritto.length()));
+            cambioInterno[0] = false;
+        }
+        String cercato = scritto.strip().toLowerCase(Locale.ROOT);
+        visibili.setPredicate(voce ->
+                testo.apply(voce).toLowerCase(Locale.ROOT).contains(cercato));
+        if (!menu.isShowing()) {
+            menu.show();
+        }
+    }
+
+    /**
+     * @brief Trova la voce che corrisponde al testo scritto nel menu.
+     *
+     * Una voce corrisponde se il suo testo è uguale a quello scritto, oppure
+     * se è l'unica voce che lo contiene (maiuscole e minuscole non contano).
+     *
+     * @param <T> tipo delle voci del menu
+     * @param[in] voci tutte le voci del menu
+     * @param[in] testo funzione che produce il testo mostrato per una voce
+     * @param[in] scritto testo scritto dall'Operatore, anche null
+     * @param[in] predefinito voce restituita se nessuna voce corrisponde
+     * @return la voce corrispondente, altrimenti predefinito
+     */
+    private static <T> T vocePerTesto(List<T> voci, Function<T, String> testo,
+                                      String scritto, T predefinito) {
+        if (scritto == null || scritto.isBlank()) {
+            return predefinito;
+        }
+        String cercato = scritto.strip().toLowerCase(Locale.ROOT);
+        T unica = null;
+        int trovate = 0;
+        for (T voce : voci) {
+            String testoVoce = testo.apply(voce).toLowerCase(Locale.ROOT);
+            if (testoVoce.equals(cercato)) {
+                return voce;
+            }
+            if (testoVoce.contains(cercato)) {
+                unica = voce;
+                trovate++;
+            }
+        }
+        return trovate == 1 ? unica : predefinito;
     }
 
     /**
@@ -408,110 +553,5 @@ public class NuovaPrenotazioneController {
     private static String descriviDocente(Docente docente) {
         return docente.getNome() + " " + docente.getCognome()
                 + " (" + docente.getEmail() + ")";
-    }
-
-    /**
-     * @brief Converte un'aula nel testo mostrato dal menu a tendina.
-     */
-    private static final class ConvertitoreAula extends StringConverter<Aula> {
-
-        /**
-         * @brief Restituisce il testo da mostrare per l'aula.
-         * @param[in] aula aula da convertire, oppure null
-         * @return il testo dell'aula, oppure la stringa vuota se è null
-         */
-        @Override
-        public String toString(Aula aula) {
-            return aula == null ? "" : descriviAula(aula);
-        }
-
-        /**
-         * @brief Conversione non usata: il menu non è modificabile.
-         * @param[in] testo testo eventualmente scritto dall'Operatore
-         * @return sempre null
-         */
-        @Override
-        public Aula fromString(String testo) {
-            return null;
-        }
-    }
-
-    /**
-     * @brief Converte un docente nel testo mostrato dal menu a tendina.
-     */
-    private static final class ConvertitoreDocente extends StringConverter<Docente> {
-
-        /**
-         * @brief Restituisce il testo da mostrare per il docente.
-         * @param[in] docente docente da convertire, oppure null
-         * @return il testo del docente, oppure la stringa vuota se è null
-         */
-        @Override
-        public String toString(Docente docente) {
-            return docente == null ? "" : descriviDocente(docente);
-        }
-
-        /**
-         * @brief Conversione non usata: il menu non è modificabile.
-         * @param[in] testo testo eventualmente scritto dall'Operatore
-         * @return sempre null
-         */
-        @Override
-        public Docente fromString(String testo) {
-            return null;
-        }
-    }
-
-    /**
-     * @brief Cella di un menu a tendina con testo descrittivo.
-     * @param <T> tipo dell'elemento mostrato
-     */
-    private static final class CellaMenu<T> extends ListCell<T> {
-
-        /**
-         * @brief Funzione che produce il testo da mostrare per un elemento.
-         */
-        private final Function<T, String> descrizione;
-
-        /**
-         * @brief Testo mostrato quando la cella è vuota, oppure null.
-         */
-        private final String segnaposto;
-
-        /**
-         * @brief Crea una cella che mostra il testo prodotto da una funzione.
-         * @param[in] descrizione funzione che produce il testo dell'elemento
-         * @pre descrizione != null
-         */
-        private CellaMenu(Function<T, String> descrizione) {
-            this(descrizione, null);
-        }
-
-        /**
-         * @brief Crea una cella con un testo mostrato quando è vuota.
-         *
-         * Il segnaposto serve al pulsante del menu a tendina, così resta
-         * chiaro cosa scegliere prima della selezione.
-         *
-         * @param[in] descrizione funzione che produce il testo dell'elemento
-         * @param[in] segnaposto testo mostrato quando non c'è selezione
-         * @pre descrizione != null
-         */
-        private CellaMenu(Function<T, String> descrizione, String segnaposto) {
-            this.descrizione = descrizione;
-            this.segnaposto = segnaposto;
-        }
-
-        /**
-         * @brief Aggiorna il testo della cella con l'elemento corrente.
-         * @param[in] elemento elemento da mostrare, oppure null
-         * @param[in] vuoto true se la cella non contiene elementi
-         */
-        @Override
-        protected void updateItem(T elemento, boolean vuoto) {
-            super.updateItem(elemento, vuoto);
-            setText(vuoto || elemento == null
-                    ? segnaposto : descrizione.apply(elemento));
-        }
     }
 }

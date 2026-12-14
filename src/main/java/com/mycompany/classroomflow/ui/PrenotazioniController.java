@@ -48,11 +48,16 @@ public class PrenotazioniController {
 
     /*
      * I menu a tendina mostrano testi leggibili ("F1 - Aula F1"), ma il
-     * modello vuole codici ed email. Queste due liste hanno lo stesso
-     * ordine delle voci dei menu: alla posizione i c'è il codice (o
-     * l'email) della voce i. In posizione 0 c'è null, cioè "nessun filtro".
+     * modello vuole codici ed email. Per ogni menu ci sono due liste con lo
+     * stesso ordine: alla posizione i della prima c'è il testo della voce i,
+     * alla posizione i della seconda il suo codice (o la sua email). In
+     * posizione 0 c'è la voce che disattiva il filtro, con valore null.
+     * Si cerca per testo e non per posizione nel menu, perché mentre
+     * l'Operatore scrive il menu mostra solo una parte delle voci.
      */
+    private final List<String> vociAule = new ArrayList<>();
     private final List<String> codiciAule = new ArrayList<>();
+    private final List<String> vociDocenti = new ArrayList<>();
     private final List<String> emailDocenti = new ArrayList<>();
 
     @FXML
@@ -230,30 +235,39 @@ public class PrenotazioniController {
 
     /**
      * @brief Riempie i due menu a tendina con le aule e i docenti attuali.
+     *
+     * In entrambi i menu si può scrivere per cercare una voce, come nella
+     * finestra Nuova prenotazione (NuovaPrenotazioneController.rendiCercabile);
+     * un testo che non corrisponde a nessuna voce disattiva il filtro.
+     *
      * @post Ogni menu ha come prima voce quella che disattiva il filtro,
      *       ed è selezionata.
      */
     private void riempiFiltri() {
-        filtroAula.getItems().clear();
+        vociAule.clear();
         codiciAule.clear();
-        filtroAula.getItems().add(TUTTE_LE_AULE);
+        vociAule.add(TUTTE_LE_AULE);
         codiciAule.add(null);
         for (Aula a : dipartimento.getAule()) {
-            filtroAula.getItems().add(a.getCodice() + " - " + a.getNome());
+            vociAule.add(a.getCodice() + " - " + a.getNome());
             codiciAule.add(a.getCodice());
         }
 
-        filtroDocente.getItems().clear();
+        vociDocenti.clear();
         emailDocenti.clear();
-        filtroDocente.getItems().add(TUTTI_I_DOCENTI);
+        vociDocenti.add(TUTTI_I_DOCENTI);
         emailDocenti.add(null);
         for (Docente doc : dipartimento.getDocentiOrdinati()) {
-            filtroDocente.getItems().add(doc.getNome() + " " + doc.getCognome() + " (" + doc.getEmail() + ")");
+            vociDocenti.add(doc.getNome() + " " + doc.getCognome() + " (" + doc.getEmail() + ")");
             emailDocenti.add(doc.getEmail());
         }
 
-        filtroAula.getSelectionModel().selectFirst();
-        filtroDocente.getSelectionModel().selectFirst();
+        NuovaPrenotazioneController.rendiCercabile(
+                filtroAula, vociAule, voce -> voce, TUTTE_LE_AULE);
+        NuovaPrenotazioneController.rendiCercabile(
+                filtroDocente, vociDocenti, voce -> voce, TUTTI_I_DOCENTI);
+        filtroAula.setValue(TUTTE_LE_AULE);
+        filtroDocente.setValue(TUTTI_I_DOCENTI);
     }
 
     /**
@@ -267,8 +281,8 @@ public class PrenotazioniController {
      *       ordinato per data, ora di inizio e codice dell'aula (FI3.11).
      */
     private void aggiornaTabella() {
-        String codiceAula = valoreScelto(filtroAula, codiciAule);
-        String emailDocente = valoreScelto(filtroDocente, emailDocenti);
+        String codiceAula = valoreScelto(filtroAula, vociAule, codiciAule);
+        String emailDocente = valoreScelto(filtroDocente, vociDocenti, emailDocenti);
         boolean nessunFiltro = codiceAula == null && emailDocente == null;
         messaggioVuoto.setText(nessunFiltro ? NESSUNA_PRESENTE : NESSUNA_TROVATA);
         tabella.getItems().setAll(
@@ -278,12 +292,14 @@ public class PrenotazioniController {
     /**
      * @brief Restituisce il codice o l'email della voce scelta in un menu.
      * @param[in] menu menu a tendina
+     * @param[in] voci testi di tutte le voci del menu
      * @param[in] valori codici o email, nello stesso ordine delle voci
      * @return il valore della voce scelta; null se è scelta la prima voce
      *         ("nessun filtro") o nessuna voce
      */
-    private static String valoreScelto(ComboBox<String> menu, List<String> valori) {
-        int indice = menu.getSelectionModel().getSelectedIndex();
+    private static String valoreScelto(ComboBox<String> menu, List<String> voci,
+                                       List<String> valori) {
+        int indice = voci.indexOf(menu.getValue());
         if (indice < 0) {
             return null;
         }
