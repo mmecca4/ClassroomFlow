@@ -100,8 +100,8 @@ public class PrenotazioniController {
         colonnaAula.setCellValueFactory(c -> testo(
                 c.getValue().getAula().getCodice()));
         colonnaDocente.setCellValueFactory(c -> testo(
-                c.getValue().getDocente().getCognome() + " "
-                + c.getValue().getDocente().getNome()));
+                c.getValue().getDocente().getNome() + " "
+                + c.getValue().getDocente().getCognome()));
         colonnaTipo.setCellValueFactory(c -> testo(
                 c.getValue().getTipo().toString()));
         colonnaDenominazione.setCellValueFactory(c -> testo(
@@ -244,7 +244,7 @@ public class PrenotazioniController {
         filtroDocente.getItems().add(TUTTI_I_DOCENTI);
         emailDocenti.add(null);
         for (Docente doc : dipartimento.getDocentiOrdinati()) {
-            filtroDocente.getItems().add(doc.getCognome() + " " + doc.getNome());
+            filtroDocente.getItems().add(doc.getNome() + " " + doc.getCognome() + " (" + doc.getEmail() + ")");
             emailDocenti.add(doc.getEmail());
         }
 

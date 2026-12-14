@@ -344,8 +344,8 @@ public class NuovaPrenotazioneController {
                     .append(" ").append(p.getOraInizio())
                     .append(" - ").append(p.getOraFine())
                     .append(", aula ").append(p.getAula().getCodice())
-                    .append(", ").append(p.getDocente().getCognome())
-                    .append(" ").append(p.getDocente().getNome());
+                    .append(", ").append(p.getDocente().getNome())
+                    .append(" ").append(p.getDocente().getCognome());
         }
         return testo.toString();
     }
