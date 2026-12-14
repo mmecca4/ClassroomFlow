@@ -42,7 +42,7 @@
         </columns>
         <!-- Messaggio mostrato al posto della tabella vuota (IU5.3) -->
         <placeholder>
-            <Label text="Nessuna prenotazione trovata" styleClass="messaggio-vuoto"/>
+            <Label fx:id="messaggioVuoto" text="Nessuna prenotazione presente" styleClass="messaggio-vuoto"/>
         </placeholder>
     </TableView>
 

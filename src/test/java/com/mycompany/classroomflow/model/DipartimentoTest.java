@@ -493,6 +493,34 @@ public class DipartimentoTest {
         assertTrue(dipartimento.getPrenotazioni().isEmpty());
     }
 
+    /** UTC4.8: se l'inserimento di una serie fallisce, per conflitto o per
+     *  salvataggio non riuscito, il numero della serie non viene consumato
+     *  e la serie successiva riceve il numero atteso (NF4.2). */
+    @Test
+    public void testPrenotaRicorrenteFallitaNonConsumaIdSerie() throws Exception {
+        preparaAuleEDocenti();
+        int atteso = archivio.getDatiSalvati().prossimoIdSerie;
+        dipartimento.prenotaSingola("A1", "bianchi@unisa.it", TipoAttivita.ESAME,
+                "Fisica", FUTURO.plusWeeks(2), ORE_10, ORE_12);
+
+        assertThrows(SovrapposizioneException.class,
+                () -> dipartimento.prenotaRicorrente("A1", "rossi@unisa.it",
+                        TipoAttivita.LEZIONE, "Analisi", FUTURO, ORE_9, ORE_11,
+                        FUTURO.plusWeeks(3)));
+        archivio.setSalvataggioFallisce(true);
+        assertThrows(ArchivioException.class,
+                () -> dipartimento.prenotaRicorrente("B2", "rossi@unisa.it",
+                        TipoAttivita.LEZIONE, "Analisi", FUTURO, ORE_9, ORE_11,
+                        FUTURO.plusWeeks(3)));
+        archivio.setSalvataggioFallisce(false);
+
+        List<Prenotazione> occorrenze = dipartimento.prenotaRicorrente("B2",
+                "rossi@unisa.it", TipoAttivita.LEZIONE, "Analisi",
+                FUTURO, ORE_9, ORE_11, FUTURO.plusWeeks(3));
+        assertEquals(atteso, occorrenze.get(0).getSerie().getId());
+        assertEquals(atteso + 1, archivio.getDatiSalvati().prossimoIdSerie);
+    }
+
     /** UTC4.9: aule libere per fascia oraria e capienza (UC11). */
     @Test
     public void testAuleLibere() throws Exception {

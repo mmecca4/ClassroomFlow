@@ -18,6 +18,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.stage.Modality;
@@ -40,6 +41,8 @@ public class PrenotazioniController {
     /** Prima voce dei due menu a tendina: disattiva il filtro. */
     private static final String TUTTE_LE_AULE = "Tutte le aule";
     private static final String TUTTI_I_DOCENTI = "Tutti i docenti";
+    private static final String NESSUNA_PRESENTE = "Nessuna prenotazione presente";
+    private static final String NESSUNA_TROVATA = "Nessuna prenotazione trovata";
 
     private Dipartimento dipartimento;
 
@@ -58,6 +61,8 @@ public class PrenotazioniController {
     private ComboBox<String> filtroDocente;
     @FXML
     private TableView<Prenotazione> tabella;
+    @FXML
+    private Label messaggioVuoto;
     @FXML
     private TableColumn<Prenotazione, String> colonnaData;
     @FXML
@@ -250,8 +255,9 @@ public class PrenotazioniController {
     /**
      * @brief Mostra nella tabella le prenotazioni che soddisfano i filtri.
      *
-     * Se nessuna prenotazione soddisfa i filtri, la tabella mostra il
-     * segnaposto "Nessuna prenotazione trovata" definito nell'FXML (IU5.3).
+     * Se la tabella resta vuota mostra un messaggio (IU5.3): "Nessuna
+     * prenotazione presente" se non è attivo alcun filtro (UC14, flusso 2a),
+     * "Nessuna prenotazione trovata" se è attivo almeno un filtro (UC15).
      *
      * @post La tabella contiene il risultato di filtraPrenotazioni, già
      *       ordinato per data, ora di inizio e codice dell'aula (FI3.11).
@@ -259,6 +265,8 @@ public class PrenotazioniController {
     private void aggiornaTabella() {
         String codiceAula = valoreScelto(filtroAula, codiciAule);
         String emailDocente = valoreScelto(filtroDocente, emailDocenti);
+        boolean nessunFiltro = codiceAula == null && emailDocente == null;
+        messaggioVuoto.setText(nessunFiltro ? NESSUNA_PRESENTE : NESSUNA_TROVATA);
         tabella.getItems().setAll(
                 dipartimento.filtraPrenotazioni(codiceAula, emailDocente));
     }

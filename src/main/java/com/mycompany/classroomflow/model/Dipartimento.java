@@ -486,7 +486,7 @@ public class Dipartimento {
      * @post Se non viene sollevata un'eccezione, tutte le occorrenze fanno
      *       parte del registro e l'archivio e' salvato.
      * @post Se viene sollevata un'eccezione, nessuna occorrenza e' stata
-     *       inserita (FI3.9).
+     *       inserita (FI3.9) e il contatore delle serie non e' cambiato.
      * @return le occorrenze inserite, in ordine cronologico
      * @throws DatiNonValidiException se la denominazione e' vuota, fine non
      *         e' successiva a inizio o dataTermine e' precedente a data
@@ -507,17 +507,26 @@ public class Dipartimento {
         Docente docente = docenti.trova(emailDocente);
         List<LocalDate> date = Ricorrenza.dateSettimanali(data, dataTermine);
 
+        // Il contatore delle serie va ripristinato se l'inserimento fallisce,
+        // così la memoria torna esattamente allo stato precedente (NF4.2).
+        int idSeriePrecedente = prenotazioni.getProssimoIdSerie();
         Serie serie = new Serie(prenotazioni.nuovoIdSerie(), dataTermine);
         List<Prenotazione> occorrenze = new ArrayList<>();
-        for (LocalDate giorno : date) {
-            occorrenze.add(new Prenotazione(aula, docente, tipo, denominazione,
-                    giorno, inizio, fine, serie));
+        try {
+            for (LocalDate giorno : date) {
+                occorrenze.add(new Prenotazione(aula, docente, tipo, denominazione,
+                        giorno, inizio, fine, serie));
+            }
+            prenotazioni.inserisciSerie(occorrenze);
+        } catch (DatiNonValidiException | SovrapposizioneException e) {
+            prenotazioni.setProssimoIdSerie(idSeriePrecedente);
+            throw e;
         }
-        prenotazioni.inserisciSerie(occorrenze);
         salvaOAnnulla(() -> {
             for (Prenotazione p : occorrenze) {
                 prenotazioni.rimuovi(p);
             }
+            prenotazioni.setProssimoIdSerie(idSeriePrecedente);
         });
         return Collections.unmodifiableList(occorrenze);
     }
