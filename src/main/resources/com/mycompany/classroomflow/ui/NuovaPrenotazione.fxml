@@ -46,9 +46,9 @@
         <TextField fx:id="campoDenominazione" promptText="es. Ingegneria del software"
                    GridPane.rowIndex="3" GridPane.columnIndex="1"/>
 
-        <!-- editable="false": la data si sceglie solo dal calendario -->
+        <!-- La data si sceglie dal calendario o si scrive (CampoData) -->
         <Label text="Data:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
-        <DatePicker fx:id="campoData" editable="false" maxWidth="Infinity" showWeekNumbers="false"
+        <DatePicker fx:id="campoData" maxWidth="Infinity" showWeekNumbers="false"
                     GridPane.rowIndex="4" GridPane.columnIndex="1"/>
 
         <Label text="Ora di inizio:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
@@ -65,7 +65,7 @@
         <!-- Visibili solo con la ricorrenza attiva (vedi initialize) -->
         <Label fx:id="etichettaTermine" text="Data di termine:"
                GridPane.rowIndex="8" GridPane.columnIndex="0"/>
-        <DatePicker fx:id="campoTermine" editable="false" maxWidth="Infinity" showWeekNumbers="false"
+        <DatePicker fx:id="campoTermine" maxWidth="Infinity" showWeekNumbers="false"
                     GridPane.rowIndex="8" GridPane.columnIndex="1"/>
     </GridPane>
 

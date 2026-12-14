@@ -22,7 +22,7 @@
     <!-- Fascia oraria e capienza minima (UC11, passo 4) -->
     <HBox spacing="8" alignment="CENTER_LEFT">
         <Label text="Data"/>
-        <DatePicker fx:id="campoData" editable="false" prefWidth="140" showWeekNumbers="false"/>
+        <DatePicker fx:id="campoData" prefWidth="140" showWeekNumbers="false"/>
         <Label text="Dalle"/>
         <TextField fx:id="campoInizio" promptText="es. 9:00" prefWidth="70"/>
         <Label text="alle"/>
