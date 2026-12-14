@@ -23,7 +23,7 @@
     <HBox spacing="8" alignment="CENTER_LEFT">
         <Label text="Cerca per"/>
         <ComboBox fx:id="criterio" prefWidth="160"/>
-        <TextField fx:id="campoRicerca" promptText="Valore da cercare"
+        <TextField fx:id="campoRicerca" promptText="Cerca"
                    onAction="#cerca" HBox.hgrow="ALWAYS"/>
         <Button text="Cerca" onAction="#cerca"/>
     </HBox>
